@@ -1,29 +1,108 @@
 [build-system]
-requires = ["setuptools>=61.0"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
 
 [project]
 name = "regvar"
-version = "0.1.0"
-description = "A multimodal, provenance-aware evidence framework for prioritizing regulatory non-coding variants."
+version = "0.2.0.dev0"
+description = "Provenance-aware, calibrated prioritisation of regulatory non-coding variants."
 readme = "README.md"
-requires-python = ">=3.9"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
 dependencies = [
-    "pysam>=0.22.0",
-    "pyranges>=0.0.129",
-    "requests>=2.31.0",
-    "pandas>=2.1.0",
-    "pyyaml>=6.0"
+  "polars>=1.20",
+  "duckdb>=1.2",
+  "pyarrow>=18",
+  "pandera[polars]>=0.22",
+  "pydantic>=2.9",
+  "pyyaml>=6.0",
+  "typer>=0.15",
+  "httpx>=0.27",
+  "numpy>=2.1",
+  "scipy>=1.14",
+  "pyliftover>=0.4",
+  "alphagenome>=0.5",
+  "pysam>=0.22",
+  "numpyro>=0.16",
+  "jax>=0.4.35",
+  "scikit-learn>=1.7",
+  "lightgbm>=4.5",
+  "jinja2>=3.1",
+  # exCALIBR (MIT): multi-sample skew-normal calibration, pinned to a commit
+  "assay-calibration @ git+https://github.com/rosstewart/exCALIBR@d137f7cbbb9f4abafcb4a923cbbabcc58d5078be",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.4"]
+dev = [
+  "pytest>=8.3",
+  "pytest-socket>=0.7",
+  "hypothesis>=6.112",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "types-pyyaml",
+  "scipy-stubs",
+]
 
 [project.scripts]
-regvar = "regvar.cli:main"
+regvar = "regvar.cli:app"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.hatch.metadata]
+allow-direct-references = true
 
+[tool.hatch.build.targets.wheel]
+packages = ["src/regvar"]
+
+# --------------------------------------------------------------------------- pixi
+[tool.pixi.workspace]
+channels = ["conda-forge", "bioconda"]
+platforms = ["linux-64"]
+
+[tool.pixi.dependencies]
+python = "3.12.*"
+pybigwig = ">=0.3.23"  # bioconda build: compiled with remote (HTTP) support
+snakemake-minimal = ">=8.20"
+
+[tool.pixi.pypi-dependencies]
+regvar = { path = ".", editable = true }
+
+[tool.pixi.environments]
+default = { features = ["dev"], solve-group = "default" }
+
+[tool.pixi.tasks]
+test = "pytest"
+test-all = "pytest -m ''"
+lint = "ruff check . && ruff format --check ."
+fmt = "ruff check --fix . && ruff format ."
+typecheck = "mypy"
+dag = "snakemake -n"
+pipeline = "snakemake --cores 4"
+
+# --------------------------------------------------------------------------- tools
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests/unit", "tests/rules", "tests/statistical"]
+pythonpath = ["."]
+addopts = "--strict-markers --disable-socket -m 'not slow'"
+markers = ["slow: statistical / simulation tests (run with `pixi run test-all`)"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PTH", "N"]
+
+[tool.ruff.lint.per-file-ignores]
+# HTML templates: long markup lines and typographic dashes are intended
+"src/regvar/l7_report/report.py" = ["E501", "RUF001"]
+"src/regvar/l7_report/provenance.py" = ["RUF001", "RUF002"]  # provenance icon glyphs
+"tests/unit/test_l7_report.py" = ["RUF001"]
+
+[tool.mypy]
+files = ["src"]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+
+[[tool.mypy.overrides]]
+module = ["pysam.*", "pyBigWig.*", "pandera.*", "pyliftover.*", "alphagenome.*", "assay_calibration.*", "lightgbm.*", "sklearn.*", "numpyro.*", "jax.*", "joblib.*", "scipy.*", "grpc.*"]
+ignore_missing_imports = true

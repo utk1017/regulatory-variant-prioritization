@@ -1,0 +1,127 @@
+{
+  "https://downloads.wenglab.org/Registry-V4/GRCh38-cCREs.bed": {
+    "sha256": "a292aea64edea7efbef275140b78116efdef1bea5b729dc9e5513421dc868dda",
+    "bytes": 129083055,
+    "fetched_utc": "2026-11-22T14:42:29.211595Z"
+  },
+  "https://ftp.clinicalgenome.org/ClinGen_gene_curation_list_GRCh38.tsv": {
+    "sha256": "789754cae0c4b2e9cf3cd6d38f873dbabd70d82a97242b2e00cdd61c9d5b7d05",
+    "bytes": 249630,
+    "fetched_utc": "2026-11-18T20:25:09.574491Z"
+  },
+  "https://ftp.ebi.ac.uk/pub/databases/gene2phenotype/G2P_data_downloads/2026_10_28/allG2P_2026-10-28.csv.gz": {
+    "sha256": "d0eea0b4293ec11649c2551c7dca7f46167e24ee46ae03eb04a5e899092c2d28",
+    "bytes": 866916,
+    "fetched_utc": "2026-11-18T20:21:57.766714Z"
+  },
+  "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/archive/submission_summary_2026-11.txt.gz": {
+    "sha256": "d0b290331c4fcc2a8fe39ece810796c19945fe037cab9c0a870d3d726703593b",
+    "bytes": 406785046,
+    "fetched_utc": "2026-11-22T17:34:09.822335Z"
+  },
+  "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/var_citations.txt": {
+    "sha256": "4adea998fbe8c1d75cae0b846ee20f6381f2fe085c94debf9f0501eaeb867321",
+    "bytes": 258975612,
+    "fetched_utc": "2026-11-18T20:43:13.572204Z"
+  },
+  "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/archive_2.0/2026/clinvar_20261101.vcf.gz": {
+    "sha256": "0f0f848b8c23c3d994f572c91d84674aec5d8206269aec6605dc09ca88b4a3b4",
+    "bytes": 201346922,
+    "fetched_utc": "2026-11-22T14:42:47.661710Z"
+  },
+  "https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/MANE.GRCh38.v1.5.ensembl_genomic.gff.gz": {
+    "sha256": "69089bbc84d1d3c3ce31c2ed3f85b6c3169fb8836d092a082623c59a43fd22ef",
+    "bytes": 10349746,
+    "fetched_utc": "2026-11-18T20:26:54.862536Z"
+  },
+  "https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/MANE.GRCh38.v1.5.summary.txt.gz": {
+    "sha256": "d10ace2720681a3b2e0eefd9da4f551274a6b4141ac9bfd6a2565dfb6e9ad55c",
+    "bytes": 1115288,
+    "fetched_utc": "2026-11-18T20:27:02.081955Z"
+  },
+  "https://github.com/obophenotype/human-phenotype-ontology/releases/download/v2026-09-01/phenotype.hpoa": {
+    "sha256": "e89aa39c8f97bf5a52c5d160f9250a603681d630ade8ec2679d84ac5aece1f72",
+    "bytes": 35816037,
+    "fetched_utc": "2026-11-18T20:26:09.207696Z"
+  },
+  "https://gtexportal.org/api/v2/dataset/tissueSiteDetail?datasetId=gtex_v10&itemsPerPage=250": {
+    "sha256": "0e1ce03a415da564bc746f1799f1e33d66f10671e18d364413f242bb7bc6290a",
+    "bytes": 45023,
+    "fetched_utc": "2026-11-18T20:25:55.526505Z"
+  },
+  "https://hgdownload.soe.ucsc.edu/gbdb/hg38/splicevardb/SVDB.bb": {
+    "sha256": "c17c4209cd6655f38ea63c9dd6b5fbe2d372870583d9baf447a48527fa27f523",
+    "bytes": 1211810,
+    "fetched_utc": "2026-11-23T19:51:53.223455Z"
+  },
+  "https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz": {
+    "sha256": "5c0598e500ceb5a78c73086929e8ef993aec309bcafb595139b53d440b125a1d",
+    "bytes": 227698,
+    "fetched_utc": "2026-11-22T19:10:01.071975Z"
+  },
+  "https://hgdownload.soe.ucsc.edu/goldenPath/hg38/liftOver/hg38ToHg19.over.chain.gz": {
+    "sha256": "14a712e8e147d9fc8e9d87d51977b46f6f8ddb93efbe5d0843d86b6205f587b1",
+    "bytes": 1246411,
+    "fetched_utc": "2026-11-23T19:29:33.701482Z"
+  },
+  "https://purl.obolibrary.org/obo/cl/cl-basic.obo": {
+    "sha256": "983f2beffbca7c4a9e8b0f385752010aeec8f020dd6447656d7bd216de211aef",
+    "bytes": 4342430,
+    "fetched_utc": "2026-11-22T18:59:37.211161Z"
+  },
+  "https://purl.obolibrary.org/obo/uberon/uberon-basic.obo": {
+    "sha256": "1f119822dc2dfd7acf973fa1534e692d971064caecae6b7701d3221f1810a397",
+    "bytes": 12161460,
+    "fetched_utc": "2026-11-22T18:59:32.587340Z"
+  },
+  "https://raw.githubusercontent.com/EngreitzLab/CRISPR_comparison/50587422e6b11259ead6fbc6f867681c788f39b7/resources/crispr_data/EPCrisprBenchmark_combined_data.heldout_5_cell_types.GRCh38.tsv.gz": {
+    "sha256": "7783534a5ecd0a3b4bccb1923d60c0507536afb81dc0c886392667df4e5ffd38",
+    "bytes": 373837,
+    "fetched_utc": "2026-11-22T19:15:56.494453Z"
+  },
+  "https://raw.githubusercontent.com/EngreitzLab/CRISPR_comparison/50587422e6b11259ead6fbc6f867681c788f39b7/resources/crispr_data/EPCrisprBenchmark_combined_data.training_K562.GRCh38.tsv.gz": {
+    "sha256": "9eddfe18f6797ba33db8ba7e75378cc6af6b79cbb83f62d470c6e0cefed79405",
+    "bytes": 996546,
+    "fetched_utc": "2026-11-22T19:15:55.843644Z"
+  },
+  "https://raw.githubusercontent.com/eQTL-Catalogue/eQTL-Catalogue-resources/07918a267afdc1c84b5444bea9bd902e7201728f/data_tables/dataset_metadata_r8.tsv": {
+    "sha256": "cf4e3ab4c63912193cc204a958913868e7fee3bef64b91d3d1233850b72000c9",
+    "bytes": 123450,
+    "fetched_utc": "2026-11-22T19:08:44.054112Z"
+  },
+  "https://raw.githubusercontent.com/jnizomov/mpravardb/447dd060cde935063c84ae6805029e84708d8735/genetics_intermediate/Genome-wide%20functional%20screen%20of%2030%20UTR%20variants%20uncovers%20causal%20variants%20for%20human%20disease%20and%20evolution.table1.csv": {
+    "sha256": "0ebfffc9b4b920a3c7b386b336d5922b8f8ad81728f6d4be5bd8cc1efc8bbaf6",
+    "bytes": 13085847,
+    "fetched_utc": "2026-11-22T17:38:27.440710Z"
+  },
+  "https://raw.githubusercontent.com/jnizomov/mpravardb/447dd060cde935063c84ae6805029e84708d8735/genetics_intermediate/Genome-wide%20functional%20screen%20of%2030%20UTR%20variants%20uncovers%20causal%20variants%20for%20human%20disease%20and%20evolution.table2.csv": {
+    "sha256": "db35b3ec320b8a6d1944b96e2b6d49e19191a02a08459cfe15297b12ac76d641",
+    "bytes": 4414760,
+    "fetched_utc": "2026-11-22T17:38:50.399633Z"
+  },
+  "https://raw.githubusercontent.com/kircherlab/MPRA_SaturationMutagenesis/84e46a8df95d8c9758d0736470bb5f69a85eb816/data/elements.tsv.gz": {
+    "sha256": "fec2eed91fe27af3aae07ebce2eca65e9bad4bb6abba5d8c27f478887dd7b134",
+    "bytes": 2677485,
+    "fetched_utc": "2026-11-18T20:21:48.989021Z"
+  },
+  "https://search.clinicalgenome.org/kb/gene-validity/download": {
+    "sha256": "2a69f28afb0168f61c3246effdd3393cd7325e89099cffd9688afc7c7f3f4101",
+    "bytes": 1141867,
+    "fetched_utc": "2026-11-22T14:38:07.198455Z"
+  },
+  "https://storage.googleapis.com/adult-gtex/bulk-gex/v10/rna-seq/GTEx_Analysis_v10_RNASeQCv2.4.2_gene_median_tpm.gct.gz": {
+    "sha256": "b951fd32aae5cad48435026e07225860596a411a75efd0519e00f330b7a98294",
+    "bytes": 8846936,
+    "fetched_utc": "2026-11-18T20:25:54.801650Z"
+  },
+  "https://storage.googleapis.com/gcp-public-data--gnomad/release/4.1/constraint/gnomad.v4.1.constraint_metrics.tsv": {
+    "sha256": "68d8abdb7fc48f570869b02dfaa74b9fecaece7fcc5f301ddca40ec1ce12da00",
+    "bytes": 95546041,
+    "fetched_utc": "2026-11-18T20:25:49.023119Z"
+  },
+  "https://zenodo.org/records/6347673/files/Collins_rCNV_2022.dosage_sensitivity_scores.tsv.gz": {
+    "sha256": "7ebdb970a4c9dc062352f9ee2771100c07ce579a3ac7eda6042569e0b9b91981",
+    "bytes": 386018,
+    "fetched_utc": "2026-11-18T20:25:13.333840Z"
+  }
+}

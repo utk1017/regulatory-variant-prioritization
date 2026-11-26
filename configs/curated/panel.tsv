@@ -1,0 +1,36 @@
+gene_symbol	gene_id	disease_id	disease_label	mechanism	inheritance	kircher_element	extra_regions	selection	scope	notes
+HBB	ENSG00000244734	MONDO:0013517	beta-thalassemia HBB/LCRB	loss_of_function	AR	HBB		kircher	in_scope	Promoter (CACCC/TATA) and UTR variants reduce beta-globin output (beta+ thalassaemia).
+LDLR	ENSG00000130164	MONDO:0007750	hypercholesterolemia, familial, 1	loss_of_function	SD	LDLR		kircher	in_scope	Promoter SRE/Sp1-site variants reduce LDLR transcription.
+HNF4A	ENSG00000101076	MONDO:0015967	monogenic diabetes	loss_of_function	AD	HNF4A		kircher	in_scope	P2-promoter variants (HNF1A/PDX1 sites) reduce HNF4A expression (MODY1).
+F9	ENSG00000101981	MONDO:0010604	hemophilia B	loss_of_function	XL	F9		kircher	in_scope	Promoter variants (haemophilia B Leyden) reduce F9 transcription.
+PKLR	ENSG00000143627	MONDO:0009950	pyruvate kinase deficiency of red cells	loss_of_function	AR	PKLR		kircher	in_scope	Erythroid-promoter variants reduce PKLR expression.
+SHH	ENSG00000164690	MONDO:0008270	triphalangeal thumb-polysyndactyly syndrome	gain_of_function	AD	ZRS	7:156791119-156791603	kircher	in_scope	ZRS limb enhancer (in an LMBR1 intron, ~1 Mb from SHH); variants cause ectopic anterior SHH expression. G2P mechanism 'undetermined'; curated as gain of expression. Region = Kircher-assayed ZRS span.
+TERT	ENSG00000164362	MONDO:0013521	dyskeratosis congenita, autosomal dominant 2	loss_of_function	SD	TERT		kircher	in_scope	Germline promoter variants reduce telomerase expression. Somatic gain-of-function promoter mutations (cancer) are out of scope. No ClinVar regulatory P/LP: contributes benign labels and MPRA data.
+FOXE1	ENSG00000178919	MONDO:0009437	Bamforth-Lazarus syndrome	loss_of_function	AR	FOXE1		kircher	in_scope	Mendelian recessive thyroid dysgenesis. No regulatory P/LP: contributes benign labels and MPRA data.
+GP1BB	ENSG00000203618	MONDO:0009276	Bernard-Soulier syndrome	loss_of_function	AR	GP1BB		kircher	in_scope	Promoter GATA-site variants reduce GP1BB. Kircher release labels this element 'GP1BA'.
+FTL	ENSG00000087086	MONDO:0010952	hereditary hyperferritinemia with congenital cataracts	gain_of_function	AD			clinvar_noncoding	translation	5'UTR iron-responsive-element variants abolish IRP binding: unregulated L-ferritin translation. Translation-level mechanism (no matching lab modality).
+ANKRD26	ENSG00000107890	MONDO:0008555	thrombocytopenia 2	gain_of_function	AD			clinvar_noncoding	in_scope	5'UTR variants disrupt RUNX1/FLI1 repression: ANKRD26 over-expression in megakaryocytes.
+THPO	ENSG00000090534	MONDO:0008554	thrombocythemia 1	gain_of_function	AD			clinvar_noncoding	translation	5'UTR variants relieve upstream-ORF repression: excess thrombopoietin translation.
+COL4A1	ENSG00000187498	MONDO:0800461	COL4A1-related disorder	gain_of_function	AD			clinvar_noncoding	in_scope	3'UTR miR-29 binding-site variants up-regulate COL4A1 (PADMAL). Coding COL4A1 variants act differently.
+RB1	ENSG00000139687	MONDO:0008380	retinoblastoma	loss_of_function	AD			clinvar_noncoding	in_scope	Promoter variants reduce RB1 expression; intronic P/LP mostly splicing.
+PTEN	ENSG00000171862	MONDO:0017623	PTEN hamartoma tumor syndrome	loss_of_function	AD			clinvar_noncoding	in_scope	Promoter variants reduce PTEN expression.
+F7	ENSG00000057593	MONDO:0002244	factor VII deficiency	loss_of_function	AR			clinvar_noncoding	in_scope	Promoter variants (HNF4/Sp1 sites) reduce F7 transcription.
+MUTYH	ENSG00000132781	MONDO:0012041	familial adenomatous polyposis 2	loss_of_function	AR			clinvar_noncoding	in_scope	Promoter P/LP in ClinVar; mechanism assumed loss of expression (to verify).
+GJB1	ENSG00000169562	MONDO:0010549	Charcot-Marie-Tooth disease X-linked dominant 1	loss_of_function	XL			clinvar_noncoding	in_scope	Nerve-specific promoter / 5'UTR variants (SOX10 site) reduce GJB1 expression.
+OTC	ENSG00000036473	MONDO:0010703	ornithine carbamoyltransferase deficiency	loss_of_function	XL			clinvar_noncoding	in_scope	Promoter and deep-intronic variants reduce functional OTC.
+G6PD	ENSG00000160211	MONDO:0005775	G6PD deficiency	loss_of_function	XL			clinvar_noncoding	in_scope	Promoter P/LP in ClinVar; mechanism assumed loss of expression (to verify).
+F8	ENSG00000185010	MONDO:0010602	hemophilia A	loss_of_function	XL			clinvar_noncoding	in_scope	Regulatory and intronic SNVs reduce F8; structural intron-22 inversions are out of scope.
+HBA2	ENSG00000188536	MONDO:0100562	HBA2-related alpha thalassemia spectrum	loss_of_function	AR			clinvar_noncoding	in_scope	3'UTR polyadenylation-signal (AATAAA) variants reduce HBA2 mRNA.
+INS	ENSG00000254647	MONDO:0015967	monogenic diabetes	loss_of_function	AR			clinvar_noncoding	in_scope	Recessive promoter/5'UTR variants reduce insulin transcription (neonatal diabetes). Dominant coding INS disease is out of scope.
+GJC2	ENSG00000198835	MONDO:0012125	hypomyelinating leukodystrophy 2	loss_of_function	AR			clinvar_noncoding	in_scope	Promoter variant disrupts SOX10 binding, reducing GJC2 expression.
+TH	ENSG00000180176	MONDO:0100064	tyrosine hydroxylase deficiency	loss_of_function	AR			clinvar_noncoding	in_scope	Promoter (CRE) variants reduce TH transcription.
+NF1	ENSG00000196712	MONDO:0018975	neurofibromatosis type 1	loss_of_function	AD			clinvar_noncoding	in_scope	Deep-intronic pseudo-exon variants.
+DMD	ENSG00000198947	MONDO:0016106	progressive muscular dystrophy	loss_of_function	XL			clinvar_noncoding	in_scope	Deep-intronic pseudo-exon variants.
+ATM	ENSG00000149311	MONDO:0008840	ataxia telangiectasia	loss_of_function	AR			clinvar_noncoding	in_scope	Deep-intronic splicing variants.
+ABCA4	ENSG00000198691	MONDO:0800406	ABCA4-related retinopathy	loss_of_function	AR			clinvar_noncoding	in_scope	Deep-intronic pseudo-exon variants (Stargardt disease).
+CFTR	ENSG00000001626	MONDO:0009061	cystic fibrosis	loss_of_function	AR			clinvar_noncoding	in_scope	Deep-intronic splicing variants (e.g. c.3718-2477C>T).
+FBN1	ENSG00000166147	MONDO:0007947	Marfan syndrome	loss_of_function	AD			clinvar_noncoding	in_scope	Intronic splicing variants (null alleles); coding mechanism is mixed.
+APC	ENSG00000134982	MONDO:0021057	classic or attenuated familial adenomatous polyposis	loss_of_function	AD			clinvar_noncoding	in_scope	Deep-intronic pseudo-exon variants.
+USH2A	ENSG00000042781	MONDO:0016484	Usher syndrome type 2	loss_of_function	AR			clinvar_noncoding	in_scope	Deep-intronic pseudo-exon variants (e.g. c.7595-2144A>G).
+COL4A5	ENSG00000188153	MONDO:0018965	Alport syndrome	loss_of_function	XL			clinvar_noncoding	in_scope	Intronic splicing variants.
+MYBPC3	ENSG00000134571	MONDO:0005045	hypertrophic cardiomyopathy	loss_of_function	AD			clinvar_noncoding	in_scope	Intronic splicing variants (haploinsufficiency).

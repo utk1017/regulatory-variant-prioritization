@@ -1,0 +1,83 @@
+# Smoke-test run: same data and settings as run_v1.yaml, with short fits so Layers 5-7 and
+# evaluation can be checked end to end in minutes. Its numbers are NOT results.
+# Uses data/runs/trial/ (Layers 0-4 copied from v1). Validated by regvar.config.RunConfig.
+run_id: trial
+genome_build: GRCh38
+seed: 20261119
+data_dir: data
+allow_degraded: false   # never consume DEGRADED inputs unless you mean to
+
+clinvar:
+  release: "2026-11"
+  holdout_release: null  # set to a later monthly release for the temporal hold-out
+
+curated:                 # hand-curated, user-reviewed tables (drafted in phase 1)
+  panel: configs/curated/panel.tsv
+  disease_tissue: configs/curated/disease_tissue.tsv
+  context_map: configs/curated/context_map.tsv
+  alphagenome_conditions: configs/curated/alphagenome_conditions.tsv
+
+regions:                 # region classes are defined on each gene's MANE Select transcript
+  promoter_bp: 1000      # promoter = 1 kb upstream of the TSS
+  splice_window_bp: 20   # intronic <= 20 bp from an exon: splice_adjacent (excluded as splicing)
+  intron_proximal_bp: 100
+
+variant_sets:
+  min_review_stars: 1     # ClinVar >= 1 star
+  include_likely: true    # LP counts as P, LB as B
+  population_per_gene: 300  # gnomAD variants per gene for the unlabelled calibration sample
+
+evidence:
+  mpra_fdr: 0.05            # BH q-value within each MPRA condition for "observed_positive"
+  qtl_min_af: 0.01          # variants rarer than this cannot be tested by QTL studies
+  qtl_datasets_per_gene: 4  # eQTL Catalogue datasets per gene and QTL type (disease-relevant tissues)
+  qtl_pvalue: 1.0e-5        # p-value for a QTL "observed_positive"
+
+alphagenome:                # Layer 3 (AlphaGenome 2; key read from ALPHAGENOME_API_KEY or .env)
+  model_version: ALL_FOLDS  # ensemble of all folds
+  sequence_length: 1MB      # longest context; windows shift to hold distal targets (ZRS -> SHH)
+  edge_margin_bp: 16384     # variant and target gene stay this far inside the window
+  include_secondary: true   # score secondary disease contexts too
+  workers: 10               # concurrent calls (measured 5.4 calls/s; 5 workers: 2.4)
+  batch_size: 200           # calls per cache shard (resume granularity)
+  max_attempts: 6           # retries with backoff on transient API errors
+
+measurement:                # Layer 4
+  min_effect: {mpra: 0.5, mpra_utr: 0.5, eqtl: 0.25, sqtl: 0.25}  # effect worth detecting
+  power_alpha: {mpra: 0.05, mpra_utr: 0.05, eqtl: 1.0e-5, sqtl: 1.0e-5}
+
+model:                      # Layer 5
+  stage1: {folds: 5, steps: 300, learning_rate: 0.01, draws: 50, ordered_tiers: true, restarts: 2}
+  stage2: {inference: nuts, warmup: 50, samples: 50, chains: 1, draws: 50}
+  points:                   # ClinGen SVI-style baseline; allele frequency never used
+    functional_positive: 2
+    functional_null: -1
+    null_min_power: 0.8
+    eqtl_positive: 1
+    pp3_phylop: 2.0
+    bp4_phylop: 0.0
+    pp3_alphagenome: 0.1
+    bp4_alphagenome: 0.01
+
+calibration:                # Layer 6 (exCALIBR)
+  components: 3
+  fits_per_bootstrap: 2
+  n_bootstraps: 10
+  n_jobs: 4                 # parallel bootstrap fits (each fit takes seconds)
+  percentile: 5.0           # strength only if >= 95% of bootstraps reach it
+  min_labels: 20            # per class and stratum, else "not evaluable"
+  prior_override: 0.0441    # ClinGen SVI reference prior (Pejaver 2022). The population estimate is
+                            # not identifiable here (v1: rich -> 1, sparse -> 0); it is reported in strata.json
+
+evaluation:
+  n_bootstraps: 50
+  ablations: [no_alphagenome, fixed_prior]  # trial: one model refit + the Layer 6 ablation
+  reliability_bins: 10
+  label_shuffle: true
+  avi_scorer: AVI_SCORE     # Atlas scorer name (listed by the Atlas, 26 Nov 2026)
+
+output:                     # Layer 7
+  top_k: [10, 50]
+  report_top_n: 50
+  ledger_scope: vus
+

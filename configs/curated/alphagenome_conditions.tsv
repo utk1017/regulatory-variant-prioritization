@@ -1,0 +1,29 @@
+context_curie	context_label	condition	condition_label	match_quality	rationale
+CL:0000765	erythroblast	UBERON:0002371_CL:0000765	bone marrow erythroblast	exact	Adult erythropoiesis takes place in the bone marrow
+CL:0000232	erythrocyte	UBERON:0002371_CL:0000765	bone marrow erythroblast	proxy	Mature red cells have no nucleus; red-cell genes are transcribed in erythroid precursors
+CL:0000037	hematopoietic stem cell	UBERON:0002371_CL:0000037	bone marrow hematopoietic stem cell	exact	Adult haematopoietic stem cells reside in the bone marrow
+CL:0000556	megakaryocyte	UBERON:0002106_CL:0000556	spleen megakaryocyte	exact	No bone-marrow megakaryocyte condition; the spleen is an adult megakaryocyte site (liver ones are fetal)
+CL:0000057	fibroblast	UBERON:0002097_CL:0000057	skin of body fibroblast	exact	Dermal fibroblasts are the standard model, and GTEx cultured fibroblasts are skin-derived
+CL:0000121	Purkinje cell	UBERON:0002037_CL:0000121	cerebellum Purkinje cell	exact	Purkinje cells are cerebellar; this condition has observed RNA-seq
+CL:0000128	oligodendrocyte	UBERON:0000955_CL:0000128	brain oligodendrocyte	exact	Brain-wide oligodendrocyte condition
+CL:0000218	myelinating Schwann cell	UBERON:0001111_CL:0000218	intercostal muscle myelinating Schwann cell	exact	The only myelinating Schwann cell condition available
+CL:0002573	Schwann cell	UBERON:0000010_CL:0002573	peripheral nervous system Schwann cell	exact	Peripheral nervous system Schwann cells in general
+CL:0000359	vascular associated smooth muscle cell	UBERON:0009834_CL:0000359	dorsolateral prefrontal cortex vascular associated smooth muscle cell	exact	COL4A1 small-vessel disease is cerebral
+CL:0000653	podocyte	UBERON:0002113_CL:0000653	kidney podocyte	exact	Kidney podocytes; observed DNase
+CL:0000700	dopaminergic neuron	UBERON:0001891_CL:0000700	midbrain dopaminergic neuron	exact	Substantia nigra and VTA dopaminergic neurons are midbrain
+CL:0002258	thyroid follicular cell	UBERON:0002046_CL:0002258	thyroid gland thyroid follicular cell	exact	Thyroid follicular cells within the thyroid gland
+CL:0008002	skeletal muscle fiber	UBERON:0001388_CL:0008002	gastrocnemius skeletal muscle fiber	exact	The only skeletal muscle fibre condition available
+CL:0011108	colon epithelial cell	UBERON:0001155_CL:0011108	colon colonic epithelial cell	exact	Colonic epithelium within the colon
+CL:0000540	neuron	UBERON:0000955_CL:0000540	brain neuron	exact	The generic neuron condition has only exploratory RNA-seq; brain neurons have supported RNA-seq
+CL:0000101	sensory neuron	UBERON:0000988_CL:1001451	pons sensory neuron of dorsal root ganglion	proxy	Closest sensory-neuron condition (dorsal root ganglion neurons, odd tissue label)
+CL:1000398	endothelial cell of hepatic sinusoid	UBERON:0002107_CL:0000115	liver endothelial cell	parent	Sinusoidal endothelial cells are liver endothelial cells; no sinusoid-specific condition
+CL:0000210	photoreceptor cell	UBERON:0000966	retina	parent	Photoreceptors are part of the retina; no photoreceptor condition
+CL:0011004	lens fiber cell	UBERON:0000019	camera-type eye	parent	The lens is part of the eye; the lens epithelial condition has only exploratory RNA-seq
+UBERON:0000965	lens of camera-type eye	UBERON:0000019	camera-type eye	parent	The lens is part of the eye; no lens condition with usable RNA-seq
+UBERON:0001021	nerve	UBERON:0001323	tibial nerve	exact	The tibial nerve is a nerve (GTEx tissue with observed tracks)
+UBERON:0001981	blood vessel	UBERON:0007610	tibial artery	exact	An artery is a blood vessel (GTEx tissue with observed tracks)
+UBERON:0014892	skeletal muscle organ, vertebrate	UBERON:0001134	skeletal muscle tissue	exact	A skeletal muscle organ is made of skeletal muscle tissue
+UBERON:0004347	limb bud	UBERON:0002101	limb	proxy	No embryonic limb-bud condition; the limb is what the bud becomes. ZRS-driven expression is embryonic, so expect weak predictions
+UBERON:0000006	islet of Langerhans	UBERON:0000016	endocrine pancreas	parent	The endocrine pancreas is the islets; this condition has observed tracks
+EFO:0001188	HMEC	UBERON:0001911_CL:0002327	mammary gland mammary gland epithelial cell	exact	HMEC are human mammary epithelial cells
+UBERON:0001844	cochlea			none	No inner-ear condition in AlphaGenome 2: these contexts stay unscored

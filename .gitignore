@@ -1,33 +1,31 @@
-# Byte-compiled / optimized / DLL files
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
+*.egg-info/
+build/
+dist/
 
-# Environments
-.env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-
-# Data (Huge files and generated datasets shouldn't be version controlled)
-data/cache/*
-!data/cache/.gitkeep
-data/outputs/*
-!data/outputs/.gitkeep
-
-# Testing
+# Tooling caches
+.pixi/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.snakemake/
+.ipynb_checkpoints/
 .coverage
 
-# Build artifacts
-*.egg-info/
-*.egg
-dist/
-build/
-.eggs/
+# Secrets (ALPHAGENOME_API_KEY lives in the environment or here, never in git)
+.env
+.env.*
 
-# Jupyter
-.ipynb_checkpoints/
+# Data: raw downloads, run outputs and caches are never committed
+data/*
+!data/.gitkeep
+
+# Index files htslib downloads into the working directory for remote tabix queries
+*.tbi
+*.csi
+
+# Lock file created while pinning downloads
+*.lock.json.guard

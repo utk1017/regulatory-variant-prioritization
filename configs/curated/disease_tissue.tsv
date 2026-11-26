@@ -1,0 +1,85 @@
+disease_id	context_curie	context_label	relevance	rationale
+MONDO:0013517	CL:0000765	erythroblast	primary	beta-globin is transcribed in erythroid precursors
+MONDO:0013517	UBERON:0002371	bone marrow	secondary	site of erythropoiesis
+MONDO:0013517	UBERON:0000178	blood	secondary	reticulocytes carry residual globin mRNA; GTEx whole blood
+MONDO:0007750	CL:0000182	hepatocyte	primary	hepatic LDL receptor clears plasma LDL
+MONDO:0007750	UBERON:0002107	liver	primary	tissue-level hepatic expression
+MONDO:0015967	CL:0000169	type B pancreatic cell	primary	beta-cell transcription (HNF4A P2 promoter; insulin)
+MONDO:0015967	UBERON:0001264	pancreas	primary	tissue-level islet expression
+MONDO:0015967	UBERON:0002107	liver	secondary	HNF4A P1 isoform is hepatic
+MONDO:0010604	CL:0000182	hepatocyte	primary	factor IX is synthesised in hepatocytes
+MONDO:0010604	UBERON:0002107	liver	primary	tissue-level hepatic expression
+MONDO:0009950	CL:0000765	erythroblast	primary	the R-type PKLR promoter is erythroid
+MONDO:0009950	UBERON:0002107	liver	secondary	the L-type isoform is hepatic
+MONDO:0008270	UBERON:0004347	limb bud	primary	ZRS drives SHH in the posterior limb-bud mesenchyme
+MONDO:0013521	CL:0000037	hematopoietic stem cell	primary	telomere failure presents as bone-marrow failure
+MONDO:0013521	UBERON:0002371	bone marrow	primary	tissue-level marrow
+MONDO:0013521	UBERON:0002048	lung	secondary	pulmonary fibrosis
+MONDO:0013521	UBERON:0002097	skin of body	secondary	mucocutaneous features
+MONDO:0009437	UBERON:0002046	thyroid gland	primary	thyroid dysgenesis
+MONDO:0009437	CL:0002258	thyroid follicular cell	primary	FOXE1 acts in thyroid follicular cells
+MONDO:0009276	CL:0000556	megakaryocyte	primary	GPIb-beta is a platelet / megakaryocyte glycoprotein
+MONDO:0010952	CL:0011004	lens fiber cell	primary	ferritin light-chain aggregates cause cataract
+MONDO:0010952	UBERON:0000965	lens of camera-type eye	primary	tissue-level lens
+MONDO:0010952	CL:0000182	hepatocyte	secondary	serum ferritin is largely hepatic
+MONDO:0008555	CL:0000556	megakaryocyte	primary	failed silencing of ANKRD26 during megakaryopoiesis
+MONDO:0008554	CL:0000182	hepatocyte	primary	thrombopoietin is produced by hepatocytes
+MONDO:0008554	UBERON:0002107	liver	primary	tissue-level hepatic expression
+MONDO:0800461	UBERON:0001981	blood vessel	primary	small-vessel basement membrane
+MONDO:0800461	CL:0000359	vascular associated smooth muscle cell	primary	vascular wall cells deposit collagen IV
+MONDO:0800461	UBERON:0000955	brain	secondary	cerebral small-vessel disease
+MONDO:0008380	UBERON:0000966	retina	primary	tumour of developing retina
+MONDO:0008380	CL:0000210	photoreceptor cell	secondary	cone precursors are the presumed cell of origin
+MONDO:0017623	UBERON:0000955	brain	primary	macrocephaly and neurodevelopmental features
+MONDO:0017623	UBERON:0000310	breast	secondary	breast cancer risk
+MONDO:0017623	UBERON:0002046	thyroid gland	secondary	thyroid cancer risk
+MONDO:0002244	CL:0000182	hepatocyte	primary	factor VII is synthesised in hepatocytes
+MONDO:0002244	UBERON:0002107	liver	primary	tissue-level hepatic expression
+MONDO:0012041	CL:0011108	colon epithelial cell	primary	polyps arise in colonic epithelium
+MONDO:0012041	UBERON:0001155	colon	primary	tissue-level colon
+MONDO:0010549	CL:0000218	myelinating Schwann cell	primary	connexin-32 acts in myelinating Schwann cells
+MONDO:0010549	UBERON:0001021	nerve	primary	peripheral nerve (GTEx tibial nerve)
+MONDO:0010703	CL:0000182	hepatocyte	primary	urea-cycle enzyme of hepatocytes
+MONDO:0010703	UBERON:0002107	liver	primary	tissue-level hepatic expression
+MONDO:0010703	UBERON:0002108	small intestine	secondary	enterocytes also express OTC
+MONDO:0005775	CL:0000765	erythroblast	primary	red-cell enzyme deficiency; expression set in precursors
+MONDO:0005775	CL:0000232	erythrocyte	secondary	haemolysis of mature red cells
+MONDO:0005775	UBERON:0000178	blood	secondary	GTEx whole blood
+MONDO:0010602	CL:1000398	endothelial cell of hepatic sinusoid	primary	main source of plasma factor VIII
+MONDO:0010602	UBERON:0002107	liver	primary	tissue-level hepatic expression
+MONDO:0100562	CL:0000765	erythroblast	primary	alpha-globin is transcribed in erythroid precursors
+MONDO:0100562	UBERON:0002371	bone marrow	secondary	site of erythropoiesis
+MONDO:0012125	CL:0000128	oligodendrocyte	primary	connexin-47 acts in oligodendrocytes
+MONDO:0012125	UBERON:0000955	brain	primary	central hypomyelination
+MONDO:0100064	CL:0000700	dopaminergic neuron	primary	rate-limiting enzyme of dopamine synthesis
+MONDO:0100064	UBERON:0002038	substantia nigra	primary	dopaminergic nuclei
+MONDO:0100064	UBERON:0002369	adrenal gland	secondary	catecholamine synthesis in the adrenal medulla
+MONDO:0018975	CL:0002573	Schwann cell	primary	neurofibromas arise from Schwann-cell lineage
+MONDO:0018975	UBERON:0001021	nerve	primary	peripheral nerve tumours
+MONDO:0018975	UBERON:0002097	skin of body	secondary	cutaneous neurofibromas and pigmentary features
+MONDO:0018975	UBERON:0000955	brain	secondary	gliomas and cognitive features
+MONDO:0016106	CL:0008002	skeletal muscle fiber	primary	dystrophin is required in muscle fibres
+MONDO:0016106	UBERON:0001134	skeletal muscle tissue	primary	tissue-level muscle
+MONDO:0016106	UBERON:0014892	skeletal muscle organ, vertebrate	primary	skeletal muscles as organs (GTEx gastrocnemius)
+MONDO:0016106	CL:0000746	cardiac muscle cell	secondary	cardiomyopathy
+MONDO:0016106	UBERON:0002084	heart left ventricle	secondary	cardiomyopathy (GTEx left ventricle)
+MONDO:0008840	CL:0000121	Purkinje cell	primary	cerebellar Purkinje-cell degeneration
+MONDO:0008840	UBERON:0002037	cerebellum	primary	tissue-level cerebellum (GTEx cerebellum)
+MONDO:0800406	CL:0000210	photoreceptor cell	primary	ABCA4 is a photoreceptor outer-segment transporter
+MONDO:0800406	UBERON:0000966	retina	primary	tissue-level retina
+MONDO:0009061	UBERON:0002048	lung	primary	airway disease dominates morbidity
+MONDO:0009061	UBERON:0001264	pancreas	primary	exocrine pancreatic insufficiency
+MONDO:0009061	UBERON:0001155	colon	secondary	intestinal involvement
+MONDO:0007947	UBERON:0000947	aorta	primary	aortic root dilatation and dissection
+MONDO:0007947	CL:0000057	fibroblast	primary	fibrillin-1 is secreted by fibroblasts
+MONDO:0007947	UBERON:0000965	lens of camera-type eye	secondary	ectopia lentis
+MONDO:0021057	CL:0011108	colon epithelial cell	primary	polyps arise in colonic epithelium
+MONDO:0021057	UBERON:0001155	colon	primary	tissue-level colon
+MONDO:0016484	CL:0000210	photoreceptor cell	primary	retinitis pigmentosa
+MONDO:0016484	UBERON:0000966	retina	primary	tissue-level retina
+MONDO:0016484	UBERON:0001844	cochlea	primary	congenital hearing loss
+MONDO:0018965	CL:0000653	podocyte	primary	glomerular basement-membrane collagen IV
+MONDO:0018965	UBERON:0002113	kidney	primary	tissue-level kidney (GTEx kidney cortex)
+MONDO:0018965	UBERON:0001844	cochlea	secondary	sensorineural hearing loss
+MONDO:0005045	CL:0000746	cardiac muscle cell	primary	sarcomeric protein of cardiomyocytes
+MONDO:0005045	UBERON:0002084	heart left ventricle	primary	tissue-level left ventricle (GTEx)

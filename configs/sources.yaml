@@ -1,0 +1,312 @@
+# Registry of every external dataset and code dependency the pipeline reads.
+#
+# - `files` are exact URLs; `regvar fetch <name>` downloads them to data/raw/<name>/<version>/.
+#   Their sha256 is recorded in configs/sources.lock.json on first fetch and verified afterwards.
+# - `regional: true` sources are queried only for panel regions by `regvar fetch-regions <name>`.
+# - Sources with no `files` yet are resolved in the build phase that first uses them.
+# Validated by regvar.config.SourcesConfig.
+
+sources:
+  # ---------------------------------------------------------------- clinical labels
+  - name: clinvar
+    description: ClinVar VCF (GRCh38), first release of 2026-11; labels and review status
+    homepage: https://www.ncbi.nlm.nih.gov/clinvar/
+    version: "2026-11-01"
+    licence: public domain
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/archive_2.0/2026/clinvar_20261101.vcf.gz
+  - name: clinvar_citations
+    description: ClinVar variant-to-PubMed citations (circularity flags)
+    homepage: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/
+    version: "2026-11-15"
+    licence: public domain
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/var_citations.txt
+  - name: clinvar_submissions
+    description: ClinVar submission summary incl. free-text explanations (circularity flags)
+    homepage: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/
+    version: "2026-11"
+    licence: public domain
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/archive/submission_summary_2026-11.txt.gz
+
+  # ---------------------------------------------------------------- genes and regions
+  - name: mane
+    description: MANE Select v1.5 transcripts (Ensembl IDs, GRCh38) + summary table
+    homepage: https://www.ncbi.nlm.nih.gov/refseq/MANE/
+    version: v1.5
+    licence: public domain
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/MANE.GRCh38.v1.5.ensembl_genomic.gff.gz
+      - url: https://ftp.ncbi.nlm.nih.gov/refseq/MANE/MANE_human/current/MANE.GRCh38.v1.5.summary.txt.gz
+  - name: reference
+    description: GRCh38 reference sequence for panel regions (ref-allele checks)
+    homepage: https://api.genome.ucsc.edu/
+    version: hg38
+    licence: free for any use
+    access: api
+    regional: true
+    used_by: [l0]
+  - name: screen
+    description: ENCODE SCREEN Registry V4 candidate cis-regulatory elements (GRCh38)
+    homepage: https://screen.wenglab.org/
+    version: V4
+    licence: open (ENCODE data use policy)
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://downloads.wenglab.org/Registry-V4/GRCh38-cCREs.bed
+
+  # ---------------------------------------------------------------- gene context
+  - name: g2p
+    description: Gene2Phenotype, all panels (mechanism, allelic requirement, variant types)
+    homepage: https://www.ebi.ac.uk/gene2phenotype/
+    version: "2026-10-28"
+    licence: EMBL-EBI terms of use (free)
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://ftp.ebi.ac.uk/pub/databases/gene2phenotype/G2P_data_downloads/2026_10_28/allG2P_2026-10-28.csv.gz
+  - name: clingen_validity
+    description: ClinGen gene-disease validity classifications
+    homepage: https://search.clinicalgenome.org/kb/gene-validity
+    version: "2026-11-18"
+    licence: free (ClinGen terms)
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://search.clinicalgenome.org/kb/gene-validity/download
+        name: clingen_gene_validity.csv
+  - name: clingen_dosage
+    description: ClinGen dosage sensitivity gene curations (GRCh38)
+    homepage: https://dosage.clinicalgenome.org/
+    version: "2026-11-18"
+    licence: free (ClinGen terms)
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://ftp.clinicalgenome.org/ClinGen_gene_curation_list_GRCh38.tsv
+  - name: collins_dosage
+    description: pHaplo / pTriplo dosage sensitivity predictions (Collins et al. 2022, Cell)
+    homepage: https://zenodo.org/records/6347673
+    version: "2022"
+    licence: CC BY 4.0
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://zenodo.org/records/6347673/files/Collins_rCNV_2022.dosage_sensitivity_scores.tsv.gz
+  - name: gnomad_constraint
+    description: gnomAD v4.1 gene constraint metrics (LOEUF)
+    homepage: https://gnomad.broadinstitute.org/downloads
+    version: v4.1
+    licence: open (gnomAD terms)
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://storage.googleapis.com/gcp-public-data--gnomad/release/4.1/constraint/gnomad.v4.1.constraint_metrics.tsv
+  - name: gtex_tpm
+    description: GTEx v10 median gene expression (TPM) per tissue + tissue ontology terms
+    homepage: https://gtexportal.org/home/downloads/adult-gtex
+    version: v10
+    licence: open (summary level)
+    access: download
+    used_by: [l0, l4]
+    files:
+      - url: https://storage.googleapis.com/adult-gtex/bulk-gex/v10/rna-seq/GTEx_Analysis_v10_RNASeQCv2.4.2_gene_median_tpm.gct.gz
+      - url: https://gtexportal.org/api/v2/dataset/tissueSiteDetail?datasetId=gtex_v10&itemsPerPage=250
+        name: gtex_v10_tissues.json
+  - name: hpo
+    description: HPO disease annotations (phenotype.hpoa); aid for curating disease tissues
+    homepage: https://hpo.jax.org/
+    version: v2026-09-01
+    licence: HPO licence (free, attribution)
+    access: download
+    used_by: [l0]
+    files:
+      - url: https://github.com/obophenotype/human-phenotype-ontology/releases/download/v2026-09-01/phenotype.hpoa
+
+  # ---------------------------------------------------------------- population
+  - name: gnomad
+    description: gnomAD v4.1 genome variants with allele counts, via the gnomAD GraphQL API
+    homepage: https://gnomad.broadinstitute.org/api
+    version: gnomad_r4
+    licence: open (gnomAD terms)
+    access: api
+    regional: true
+    used_by: [l0, l1]
+
+  # ---------------------------------------------------------------- experimental evidence
+  - name: kircher_mpra
+    description: Kircher et al. 2019 saturation-mutagenesis MPRA, all elements and conditions
+    homepage: https://kircherlab.bihealth.org/satMutMPRA/
+    version: "84e46a8"
+    licence: CC BY 4.0 (Nat Commun 10:3583; cite on use)
+    access: download
+    used_by: [l0, l1]
+    files:
+      - url: https://raw.githubusercontent.com/kircherlab/MPRA_SaturationMutagenesis/84e46a8df95d8c9758d0736470bb5f69a85eb816/data/elements.tsv.gz
+  - name: griesemer_mpra
+    description: >-
+      Griesemer et al. 2021 3'UTR MPRA (MPRAu; Cell 184:5247): per-variant allelic effects in six
+      cell lines (table 1) and oligo/variant coordinates (table 2), via the MPRAVarDB repository
+    homepage: https://doi.org/10.1016/j.cell.2021.08.025
+    version: "447dd06"
+    licence: published supplementary data; research use with citation
+    access: download
+    used_by: [l1]
+    files:
+      - url: https://raw.githubusercontent.com/jnizomov/mpravardb/447dd060cde935063c84ae6805029e84708d8735/genetics_intermediate/Genome-wide%20functional%20screen%20of%2030%20UTR%20variants%20uncovers%20causal%20variants%20for%20human%20disease%20and%20evolution.table1.csv
+        name: griesemer2021_table1_effects.csv
+      - url: https://raw.githubusercontent.com/jnizomov/mpravardb/447dd060cde935063c84ae6805029e84708d8735/genetics_intermediate/Genome-wide%20functional%20screen%20of%2030%20UTR%20variants%20uncovers%20causal%20variants%20for%20human%20disease%20and%20evolution.table2.csv
+        name: griesemer2021_table2_oligos.csv
+  - name: liftover_hg19_hg38
+    description: UCSC liftOver chain GRCh37 -> GRCh38 (for sources published on GRCh37)
+    homepage: https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/
+    version: hg19ToHg38
+    licence: freely usable for any purpose
+    access: download
+    used_by: [l1, evaluate]
+    files:
+      - url: https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz
+  - name: splicevardb
+    description: >-
+      SpliceVarDB experimentally tested splicing variants (Sullivan et al., AJHG 2024), from the
+      UCSC Genome Browser hg38 track (bigLolly converted by the SpliceVarDB authors).
+    homepage: https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hg38&g=spliceImpactSuper
+    version: "2024-11 (UCSC SVDB.bb)"
+    licence: free for academic research (SpliceVarDB terms); not for diagnostic/commercial use
+    access: download
+    used_by: [l1]
+    files:
+      - url: https://hgdownload.soe.ucsc.edu/gbdb/hg38/splicevardb/SVDB.bb
+  - name: eqtl_catalogue_metadata
+    description: eQTL Catalogue release 8 dataset metadata (tissue ontology, sample size, method)
+    homepage: https://github.com/eQTL-Catalogue/eQTL-Catalogue-resources
+    version: "r8-07918a2"
+    licence: open
+    access: download
+    used_by: [l1]
+    files:
+      - url: https://raw.githubusercontent.com/eQTL-Catalogue/eQTL-Catalogue-resources/07918a267afdc1c84b5444bea9bd902e7201728f/data_tables/dataset_metadata_r8.tsv
+  - name: eqtl_catalogue
+    description: >-
+      eQTL Catalogue release 8 full summary statistics (gene expression "ge" and splicing
+      "leafcutter"), queried only around common panel variants in disease-relevant tissues
+    homepage: https://www.ebi.ac.uk/eqtl/
+    version: r8
+    licence: open
+    access: remote_tabix
+    regional: true
+    url_template: https://ftp.ebi.ac.uk/pub/databases/spot/eQTL/sumstats/{study_id}/{dataset_id}/{dataset_id}.all.tsv.gz
+    used_by: [l1]
+  - name: crispr_benchmark
+    description: >-
+      ENCODE combined CRISPRi element-gene benchmark (GRCh38): K562 training set and five
+      held-out cell types, with effect size, significance and power per element-gene pair
+    homepage: https://github.com/EngreitzLab/CRISPR_comparison
+    version: "5058742"
+    licence: open (cite Gschwind et al.)
+    access: download
+    used_by: [l1]
+    files:
+      - url: https://raw.githubusercontent.com/EngreitzLab/CRISPR_comparison/50587422e6b11259ead6fbc6f867681c788f39b7/resources/crispr_data/EPCrisprBenchmark_combined_data.training_K562.GRCh38.tsv.gz
+      - url: https://raw.githubusercontent.com/EngreitzLab/CRISPR_comparison/50587422e6b11259ead6fbc6f867681c788f39b7/resources/crispr_data/EPCrisprBenchmark_combined_data.heldout_5_cell_types.GRCh38.tsv.gz
+
+  # ---------------------------------------------------------------- computational evidence
+  - name: phylop
+    description: phyloP conservation, Zoonomia 241 mammals (cactus241way, hg38 bigWig)
+    homepage: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/cactus241way/
+    version: cactus241way
+    licence: freely usable for any purpose
+    access: remote_bigwig
+    regional: true
+    url_template: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/cactus241way/cactus241way.phyloP.bw
+    used_by: [l1]
+  - name: alphagenome
+    description: AlphaGenome 2 variant scoring API (official SDK, models.v2; key in ALPHAGENOME_API_KEY)
+    homepage: https://github.com/google-deepmind/alphagenome
+    version: "2 (SDK 2.0.0, ALL_FOLDS)"
+    licence: non-commercial research use only
+    access: api
+    used_by: [l3]
+
+  # ---------------------------------------------------------------- context ontologies
+  - name: uberon
+    description: UBERON anatomy ontology, basic edition (is_a / part_of) for tissue relevance
+    homepage: https://obofoundry.org/ontology/uberon.html
+    version: "2026-11-23"
+    licence: CC BY 3.0
+    access: download
+    used_by: [l2, l4]
+    files:
+      - url: https://purl.obolibrary.org/obo/uberon/uberon-basic.obo
+  - name: cell_ontology
+    description: Cell Ontology, basic edition (is_a / part_of) for cell-type relevance
+    homepage: https://obofoundry.org/ontology/cl.html
+    version: "2026-11-23"
+    licence: CC BY 4.0
+    access: download
+    used_by: [l2, l4]
+    files:
+      - url: https://purl.obolibrary.org/obo/cl/cl-basic.obo
+
+  # ---------------------------------------------------------------- calibration / baselines
+  - name: excalibr
+    description: exCALIBR multi-sample mixture calibration (pinned commit)
+    homepage: https://github.com/rosstewart/exCALIBR
+    version: d137f7c  # pinned commit, see pyproject.toml
+    licence: MIT
+    access: package
+    used_by: [l6]
+  - name: cadd
+    description: CADD v1.7 GRCh38 SNV scores (baseline)
+    homepage: https://cadd.gs.washington.edu/download
+    version: v1.7
+    licence: free for non-commercial use
+    access: remote_tabix
+    regional: true
+    url_template: https://krishna.gs.washington.edu/download/CADD/v1.7/GRCh38/whole_genome_SNVs.tsv.gz
+    used_by: [evaluate]
+  - name: avi
+    description: AlphaGenome Variant Impact scores via the AlphaGenome Atlas API (baseline only; trained on allele-frequency labels, so flagged)
+    homepage: https://alphagenome.google/
+    version: AlphaGenome Atlas (SDK 2.0.0)
+    licence: non-commercial research use only
+    access: api
+    regional: true
+    used_by: [evaluate]
+  - name: regbase
+    description: regBase composite non-coding scores (baseline; GRCh37 tabix, looked up via liftover)
+    homepage: https://github.com/mulinlab/regBase
+    version: pin-before-run
+    licence: see repository
+    access: remote_tabix
+    regional: true
+    url_template: pin-before-run  # with its column layout in regvar.sources.baselines.REGBASE
+    used_by: [evaluate]
+  - name: liftover_hg38_hg19
+    description: UCSC GRCh38 -> GRCh37 liftOver chain (regBase lookups)
+    homepage: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/liftOver/
+    version: "2013"
+    licence: free for academic use (UCSC)
+    access: download
+    files:
+      - url: https://hgdownload.soe.ucsc.edu/goldenPath/hg38/liftOver/hg38ToHg19.over.chain.gz
+    used_by: [evaluate]
+  - name: clinvar_holdout
+    description: A later monthly ClinVar VCF for the temporal hold-out (placed by the user; set clinvar.holdout_release)
+    homepage: https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/
+    version: set-with-holdout-release
+    licence: public domain
+    access: manual
+    files:
+      - name: clinvar_holdout.vcf.gz
+    used_by: [evaluate]

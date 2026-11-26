@@ -1,0 +1,27 @@
+source	source_context	context_curie	context_label	species	human_proxy_curie	alphagenome_ontology_curie	match_quality	notes
+kircher_mpra	HBB	local:HEL_92.1.7	HEL 92.1.7	human	CL:0000765	EFO:0002067	proxy	Erythroleukaemia line (not in EFO); erythroid proxy; AlphaGenome via K562 tracks
+kircher_mpra	GP1BA	local:HEL_92.1.7	HEL 92.1.7	human	CL:0000765	EFO:0002067	proxy	Erythroleukaemia line (not in EFO); erythroid proxy; AlphaGenome via K562 tracks
+kircher_mpra	F9	EFO:0001187	HepG2	human	CL:0000182	EFO:0001187	exact	Hepatoblastoma line; hepatocyte proxy
+kircher_mpra	LDLR	EFO:0001187	HepG2	human	CL:0000182	EFO:0001187	exact	Hepatoblastoma line; hepatocyte proxy
+kircher_mpra	LDLR.2	EFO:0001187	HepG2	human	CL:0000182	EFO:0001187	exact	Hepatoblastoma line; hepatocyte proxy
+kircher_mpra	HNF4A	EFO:0001082	293T	human	UBERON:0002113	EFO:0001182	parent	Embryonic kidney line; AlphaGenome via HEK293 tracks
+kircher_mpra	PKLR-24h	EFO:0002067	K562	human	CL:0000765	EFO:0002067	exact	Erythroleukaemia line; erythroid proxy
+kircher_mpra	PKLR-48h	EFO:0002067	K562	human	CL:0000765	EFO:0002067	exact	Erythroleukaemia line; erythroid proxy
+kircher_mpra	TERT-HEK	EFO:0001082	293T	human	UBERON:0002113	EFO:0001182	parent	Embryonic kidney line; AlphaGenome via HEK293 tracks
+kircher_mpra	TERT-GBM	local:SF7996	SF7996	human	UBERON:0000955	UBERON:0000955	proxy	Glioblastoma line (not in EFO); brain proxy
+kircher_mpra	TERT-GAa	local:SF7996	SF7996	human	UBERON:0000955	UBERON:0000955	proxy	Glioblastoma line (not in EFO); brain proxy
+kircher_mpra	TERT-GSc	local:SF7996	SF7996	human	UBERON:0000955	UBERON:0000955	proxy	Glioblastoma line (not in EFO); brain proxy
+kircher_mpra	FOXE1	EFO:0001185	HeLa	human		EFO:0002791	parent	Cervical carcinoma; no relevant proxy for panel diseases; AlphaGenome via HeLa-S3
+kircher_mpra	ZRSh-13	EFO:0001222	NIH3T3	mouse	UBERON:0004347	UBERON:0004347	proxy	Mouse fibroblasts co-transfected with limb TFs (HOXD13 +/- HAND2) to model limb bud
+kircher_mpra	ZRSh-13h2	EFO:0001222	NIH3T3	mouse	UBERON:0004347	UBERON:0004347	proxy	Mouse fibroblasts co-transfected with limb TFs (HOXD13 +/- HAND2) to model limb bud
+griesemer_mpra	HEK293FT	local:HEK293FT	HEK293FT	human	UBERON:0002113	EFO:0001182	parent	293T derivative (not in EFO)
+griesemer_mpra	HEPG2	EFO:0001187	HepG2	human	CL:0000182	EFO:0001187	exact	Hepatoblastoma line; hepatocyte proxy
+griesemer_mpra	HMEC	EFO:0001188	HMEC	human	UBERON:0001911	EFO:0001188	exact	Mammary epithelial cells
+griesemer_mpra	K562	EFO:0002067	K562	human	CL:0000765	EFO:0002067	exact	Erythroleukaemia line; erythroid proxy
+griesemer_mpra	GM12878	EFO:0002784	GM12878	human		EFO:0002784	exact	Lymphoblastoid line; no relevant proxy for panel diseases
+griesemer_mpra	SKNSH	EFO:0003072	SK-N-SH	human	UBERON:0000955	EFO:0003072	exact	Neuroblastoma line; brain proxy
+crispr_benchmark	K562	EFO:0002067	K562	human	CL:0000765	EFO:0002067	exact	Erythroleukaemia line; erythroid proxy
+crispr_benchmark	GM12878	EFO:0002784	GM12878	human		EFO:0002784	exact	Lymphoblastoid line; no relevant proxy for panel diseases
+crispr_benchmark	HCT116	local:HCT116	HCT116	human	UBERON:0001155	UBERON:0001155	proxy	Colorectal carcinoma line; colon proxy (not looked up in EFO)
+crispr_benchmark	Jurkat	local:Jurkat	Jurkat	human			none	T-cell leukaemia line; no relevant proxy for panel diseases
+crispr_benchmark	WTC11	local:WTC11	WTC11	human			none	Induced pluripotent stem cells; no relevant proxy for panel diseases
