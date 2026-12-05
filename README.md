@@ -21,26 +21,99 @@ their non-commercial terms.
 
 ## Status
 
-Version 1 is complete: Layers 0–7 and the evaluation were run in November 2026 on 35
-gene–disease pairs and 26,768 non-coding SNVs (ClinVar 2026-11, GRCh38).
+The current release is **v1.1** (git tag `v1.1`, config `configs/run_v1_1_calibrated.yaml`).
+v1 (tag `v1.0`, `configs/run_v1.yaml`) is kept as the reported baseline.
 
-| Method (leave-one-gene-out, in-scope labels) | AUROC |
-|---|---|
-| LightGBM on the same evidence | 0.958 |
-| AlphaGenome alone | 0.930 |
-| **regvar** | **0.929** |
-| CADD v1.7 | 0.874 |
-| ACMG-style points | 0.724 |
-| Conservation (phyloP) | 0.689 |
+Both versions ran on 35 gene–disease pairs and 26,768 non-coding SNVs (ClinVar 2026-11, GRCh38).
+In scope there are 334 pathogenic and 4,419 benign labels. Of these, 81 pathogenic and 41 benign
+are *evidence-rich*: a relevant functional assay (MPRA, 3′UTR MPRA or SpliceVarDB) tested them.
+
+## Results
+
+AUROC, leave-one-gene-out (no gene's labels are seen when scoring it), with 95% bootstrap
+intervals for regvar:
+
+| Method | In scope | Evidence-rich | Evidence-sparse |
+|---|---|---|---|
+| **regvar v1.1** | **0.944** (0.927–0.959) | **0.929** (0.879–0.969) | **0.937** (0.914–0.956) |
+| regvar v1 | 0.929 (0.912–0.945) | 0.834 (0.758–0.899) | 0.935 (0.912–0.954) |
+| LightGBM, same evidence without lab columns | 0.939 | 0.903 | 0.945 |
+| AVI (AlphaGenome Atlas; trained on allele frequency, so circular) | 0.936 | 0.888 | 0.935 |
+| AlphaGenome alone | 0.930 | 0.886 | 0.936 |
+| Logistic regression, all evidence | 0.928 | 0.932 | 0.933 |
+| CADD v1.7 | 0.874 | 0.795 | 0.876 |
+| ACMG-style points | 0.728 | 0.875 | 0.663 |
+| Conservation (phyloP) | 0.689 | 0.678 | 0.671 |
+| LightGBM, all evidence (testing-status shortcut, see below) | 0.958 | 0.935 | 0.955 |
+
+What the results show:
+
+- **AlphaGenome does most of the work.**
+  - v1 matched AlphaGenome alone (in scope 0.929 vs 0.930).
+  - v1.1 is level with it and with the lab-free LightGBM. The paired differences are +0.014
+    (−0.002 to +0.029) and +0.005 (−0.009 to +0.019).
+  - It is clearly above CADD (+0.070).
+- **v1's drop on evidence-rich variants came from its gap rule.**
+  - v1 let any lab result replace AlphaGenome's prediction. SpliceVarDB's coded classes entered on
+    the wrong scale, and the SHH ZRS MPRA cannot see the ZRS disease mechanism (ectopic limb
+    expression). Hiding all lab evidence raised v1's evidence-rich AUROC from 0.834 to 0.930.
+  - v1.1 keeps the rule but repairs the lab side. Coded results are read on the model's scale
+    (regression calibration), and the ZRS MPRA is treated as unable to observe the mechanism.
+  - Evidence-rich AUROC rose by +0.095 (+0.044 to +0.154), though the gene-level interval
+    (−0.004 to +0.203) includes zero.
+  - Combining lab and AlphaGenome instead (the "off" design) scores the same (+0.004, −0.042 to
+    +0.048). By the rule fixed before the refits, the simpler calibrated design is the release.
+- **Most of that gain is on SpliceVarDB variants.** Their class nearly equals their ClinVar label
+  (splice-altering 36 pathogenic / 1 benign), probably because ClinVar used the same RNA evidence.
+  Without them, the evidence-rich gain is +0.015 (0.900 → 0.914).
+- **Lab evidence changes the calls, not the ranking.** In v1.1, hiding lab evidence moves
+  evidence-rich AUROC by only 0.002 (0.929 vs 0.927). It does change the ACMG points of 14% of
+  evidence-rich variants.
+- **The best flexible model wins only through a shortcut.**
+  - LightGBM given all the evidence scores 0.958. Given only *which* labs tested each variant (no
+    measured values), it scores 0.959: it learns who was tested, which tracks how variants were
+    labelled.
+  - Without lab columns it scores 0.939, level with regvar.
+- **Calibration.**
+  - The share of pathogenic variants in the population sample cannot be estimated here. The
+    estimates are implausible: about 1 (v1) or 0.69 (v1.1) in the evidence-rich stratum, and
+    about 0 in the sparse one. So ACMG points use ClinGen's reference prior (4.41%).
+  - In the sparse stratum, calibrated probabilities track observed rates (Brier 0.026).
+  - v1.1 gives the first strong pathogenic calls (57, in the F9 and HBB promoters / 5′UTRs plus
+    one APC variant) and benign evidence in the evidence-rich stratum, which v1 never gave.
+  - Variants whose disease mechanism no source can observe (the 1,455 ZRS variants) get no benign
+    points.
+- **Limitations.**
+  - The evidence-rich set is small (81 / 41 labels in 16 genes).
+  - ClinVar non-coding labels are not a random sample, and some rest on the same evidence the
+    model uses. These labels are flagged, and robustness checks exclude them (in scope 0.931
+    without any flagged label).
+  - There is no temporal hold-out yet.
 
 Documents:
 
 - [`docs/design.md`](docs/design.md): the agreed design of every layer (source of truth).
+- [`docs/v1_1_designs.md`](docs/v1_1_designs.md): v1.1. It covers what failed in v1, the three
+  designs, the comparison fixed before running them, the results, the comparison with the
+  baselines, and the Layer 6 fixes.
 - [`docs/changes_from_original.md`](docs/changes_from_original.md): what changed from the
   original framework document ([`docs/framework_original.docx`](docs/framework_original.docx))
   and why.
 - [`docs/regvar_v1_technical_report.pdf`](docs/regvar_v1_technical_report.pdf): biology, model,
   mathematics, code, evaluation and results of v1.
+
+### Versions
+
+Each version is a config file run by the same code, and each release is a git tag. A new
+behaviour enters as a config switch whose default keeps the old behaviour, so `run_v1.yaml` still
+reproduces v1 (a test checks this). Every run writes to its own `data/runs/<run_id>/`, with
+manifests recording the code, config and input hashes.
+
+| Version | Tag | Config | Gap rule | Notes |
+|---|---|---|---|---|
+| v1 | `v1.0` | `configs/run_v1.yaml` | strict | Baseline as first reported |
+| v1.1 | `v1.1` | `configs/run_v1_1_calibrated.yaml` | strict, lab side calibrated | Release |
+| v1.1 off | `v1.1` | `configs/run_v1_1_off.yaml` | off (lab and AlphaGenome combined) | Sensitivity analysis |
 
 ## Setup
 
@@ -97,21 +170,32 @@ Times are from an 18-thread laptop. Every command takes `--config` (default
   for smoke-testing code changes. Copy Layers 0–4 of v1 into `data/runs/trial/` first. Its
   numbers are not results.
 
-v1.1 design variants: `configs/run_v1_1_calibrated.yaml` and `configs/run_v1_1_off.yaml` reuse
-v1's Layers 0–3. Run `regvar l4` and `regvar l5` with each, then `regvar compare` (add
-`--baselines` to compare against AlphaGenome, CADD, LightGBM and the rest on the same variants).
-Results: calibrated is the v1.1 headline; see [`docs/v1_1_designs.md`](docs/v1_1_designs.md).
-Layer 6 fixes (2026-12-05): no benign points where no source can see the mechanism, posterior
-from the bootstrap median, monotone points. The calibrated run's `l6 --reuse-fits`, `evaluate`
-and `l7` were re-run with them; after a change to Layer 6 rules only, `--reuse-fits` avoids the
-13-hour refit.
+### Reproducing v1.1
 
-Not done in v1:
+The v1.1 configs read Layers 0–3 from v1 (`upstream_run: v1`), so run v1's Layers 0–3 first.
+Then:
+
+```bash
+for run in run_v1_1_calibrated run_v1_1_off; do
+  pixi run regvar l4 --config configs/$run.yaml
+  $CAP pixi run regvar l5 --config configs/$run.yaml
+done
+$CAP pixi run regvar l6 --config configs/run_v1_1_calibrated.yaml        # ~13 h
+$CAP pixi run regvar evaluate --config configs/run_v1_1_calibrated.yaml  # minutes: no refits in v1.1
+$CAP pixi run regvar l7 --config configs/run_v1_1_calibrated.yaml
+$CAP pixi run regvar compare configs/run_v1.yaml configs/run_v1_1_calibrated.yaml \
+  configs/run_v1_1_off.yaml --baselines                                  # paired comparison
+```
+
+Use these commands rather than `pixi run pipeline`: the Snakefile would rebuild Layers 0–3 inside
+the v1.1 run folders. If only Layer 6's rules change, `l6 --reuse-fits` avoids the 13-hour refit.
+
+### Not done yet
 
 - **Temporal hold-out:** place a later ClinVar release with `regvar fetch clinvar_holdout` and
-  set `clinvar.holdout_release`; until then the evaluation skips it and says so.
+  set `clinvar.holdout_release`. Until then the evaluation skips it and says so.
 - **regBase baseline:** needs its tabix URL in `configs/sources.yaml` and its column layout in
-  `regvar.sources.baselines.REGBASE`; until then it is skipped.
+  `regvar.sources.baselines.REGBASE`. Until then it is skipped.
 
 ## Outputs
 
@@ -120,11 +204,13 @@ hash, input hashes, data quality). The final outputs are in `l7/`:
 
 - `variants.parquet` / `variants.tsv`: one row per variant and gene;
 - `variants.jsonl`: per-variant records with provenance and ledger;
-- `regvar_v1.vcf`: results as VCF INFO fields;
-- `report/`: static HTML report and model card;
+- `regvar_<run_id>.vcf`: results as VCF INFO fields;
+- `report/`: static HTML report and model card (the card names the run's design);
 - `ledger.parquet`: leave-one-modality-out contribution to the ACMG points.
 
-The evaluation tables are in `evaluate/` (`metrics.tsv`, `summary.json`).
+The evaluation tables are in `evaluate/` (`metrics.tsv`, `summary.json`). `regvar compare` writes
+paired comparisons of runs (and baselines) to `data/comparisons/<runs>/` (`comparison.tsv`,
+`contrasts.tsv`).
 
 ## Layout
 
