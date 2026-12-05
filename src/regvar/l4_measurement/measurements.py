@@ -8,17 +8,21 @@ tier (1 functional assay, 2 QTL, 3 element-level, 4 AlphaGenome), context_curie,
 relevance_level (0 primary or context-free, 1 secondary, 2 none), effect, se (raw units), y, se_y
 (signed normal scores within the group, see ``standardise``), status, power, weight (power for
 tested-nulls, else 1),
-scoring_use (may enter the variant's own score: lab always, AlphaGenome only where its lab
-modalities are a gap), training_only, and the AlphaGenome reliability covariates (COVARIATES;
-zero for lab rows).
+scoring_use (may enter the variant's own score: lab unless curated as unable to observe the
+mechanism; AlphaGenome only where its lab modalities are a gap, or always with
+``gap_rule: off``, see ``gap_rule.py``), training_only, and the AlphaGenome reliability
+covariates (COVARIATES; zero for lab rows).
 """
 
 from __future__ import annotations
+
+from typing import Literal
 
 import numpy as np
 import polars as pl
 
 from regvar.config import MeasurementConfig
+from regvar.l2_gaps.gaps import Purpose
 from regvar.l4_measurement.power import detection_power
 from regvar.schema import MODALITIES, REGULATORY_CLASSES, Latent, RegionClass, Status
 
@@ -105,22 +109,43 @@ def lab_measurements(evidence: pl.DataFrame, config: MeasurementConfig) -> pl.Da
 
 
 def alphagenome_measurements(
-    evidence: pl.DataFrame, queues: pl.DataFrame, variants: pl.DataFrame
+    evidence: pl.DataFrame,
+    queues: pl.DataFrame,
+    variants: pl.DataFrame,
+    gap_rule: Literal["strict", "off"] = "strict",
+    extra_gaps: pl.DataFrame | None = None,
 ) -> pl.DataFrame:
     """Present AlphaGenome predictions with their reliability covariates.
 
     ``queues`` (Layer 2) says per variant and AlphaGenome modality whether the prediction fills a
     gap; variants without a queue row are stage-1 training variants. ``variants`` supplies
-    region_class and tss_distance.
+    region_class and tss_distance. ``gap_rule`` (see ``gap_rule.py``): ``strict`` scores only gap
+    rows (plus ``extra_gaps``: variant_key, gene_id, modality), ``off`` every queued row.
     """
     present = evidence.filter(pl.col("status") == Status.OBSERVED_POSITIVE.value).with_columns(
         info=pl.col("extra").str.json_decode(AG_EXTRA)
     )
     purpose = queues.select(*KEYS, modality="alphagenome_modality", purpose="purpose")
+    if extra_gaps is not None and extra_gaps.height:
+        promoted = extra_gaps.select(*KEYS, "modality").with_columns(promoted=pl.lit(True))
+        purpose = (
+            purpose.join(promoted, on=[*KEYS, "modality"], how="left")
+            .with_columns(
+                purpose=pl.when(pl.col("promoted").fill_null(False))
+                .then(pl.lit(Purpose.GAP))
+                .otherwise(pl.col("purpose"))
+            )
+            .drop("promoted")
+        )
     located = (
         present.join(purpose, on=[*KEYS, "modality"], how="left")
         .join(variants.select(*KEYS, "region_class", "tss_distance"), on=KEYS, how="left")
         .with_columns(purpose=pl.col("purpose").fill_null(TRAINING))
+    )
+    # a variant with no queue row is a training variant (or had a failed lab query: a retry,
+    # never a gap), so it is not scored under either rule
+    scored = (
+        pl.col("purpose") == Purpose.GAP if gap_rule == "strict" else pl.col("purpose") != TRAINING
     )
     info = pl.col("info")
     covariates = {
@@ -153,7 +178,7 @@ def alphagenome_measurements(
         status="status",
         power=pl.lit(1.0),
         weight=pl.lit(1.0),
-        scoring_use=pl.col("purpose") == "gap",
+        scoring_use=scored,
         **{name: expr.cast(pl.Float64) for name, expr in covariates.items()},
     )
 

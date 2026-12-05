@@ -7,7 +7,7 @@ from typing import Annotated
 
 import typer
 
-from regvar.config import load_run_config, load_sources
+from regvar.config import RunConfig, load_run_config, load_sources
 from regvar.paths import DataLayout
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
@@ -18,6 +18,20 @@ DEFAULT_LOCK = Path("configs/sources.lock.json")
 
 ConfigOption = Annotated[Path, typer.Option("--config", help="Run config YAML.")]
 SourcesOption = Annotated[Path, typer.Option("--sources", help="Data source registry YAML.")]
+
+
+def _own_data(config: Path, step: str) -> RunConfig:
+    """Load a run config for a step that makes data (Layers 0-3, region queries).
+
+    A run with ``upstream_run`` reuses that run's data, so it must not make its own.
+    """
+    run = load_run_config(config)
+    if run.upstream_run:
+        raise typer.BadParameter(
+            f"run {run.run_id} reuses Layers 0-3 from run {run.upstream_run}: run {step} with "
+            f"that run's config"
+        )
+    return run
 
 
 @app.command()
@@ -78,7 +92,7 @@ def fetch_regions(
     """Query a remote source for the panel regions only (network step)."""
     from regvar.regional import fetch_regional
 
-    out = fetch_regional(source, load_run_config(config), config, sources_path)
+    out = fetch_regional(source, _own_data(config, "fetch-regions"), config, sources_path)
     typer.echo(f"wrote {out}")
 
 
@@ -97,7 +111,7 @@ def l0(
     }
     if step not in steps:
         raise typer.BadParameter(f"unknown step {step!r}; choose from {sorted(steps)}")
-    outputs = steps[step](load_run_config(config), config)
+    outputs = steps[step](_own_data(config, "l0"), config)
     for path in outputs if isinstance(outputs, tuple) else (outputs,):
         typer.echo(f"wrote {path}")
 
@@ -109,7 +123,7 @@ def l1(
     """Layer 1: build EvidenceRecords from all sources."""
     from regvar.l1_evidence.run import write_evidence
 
-    typer.echo(f"wrote {write_evidence(load_run_config(config), config, sources_path)}")
+    typer.echo(f"wrote {write_evidence(_own_data(config, 'l1'), config, sources_path)}")
 
 
 @app.command()
@@ -117,7 +131,7 @@ def l2(config: ConfigOption = DEFAULT_RUN_CONFIG) -> None:
     """Layer 2: relevance, availability, evidence strata, AlphaGenome requests."""
     from regvar.l2_gaps.run import write_gaps
 
-    for path in write_gaps(load_run_config(config), config):
+    for path in write_gaps(_own_data(config, "l2"), config):
         typer.echo(f"wrote {path}")
 
 
@@ -135,7 +149,7 @@ def l3(
 
     if step not in {"plan", "score", "records", "all"}:
         raise typer.BadParameter(f"unknown step {step!r}; choose plan, score, records or all")
-    run_config = load_run_config(config)
+    run_config = _own_data(config, "l3")
     if step in {"plan", "all"}:
         for path in run.write_plan(run_config, config):
             typer.echo(f"wrote {path}")
@@ -205,4 +219,32 @@ def l7(config: ConfigOption = DEFAULT_RUN_CONFIG) -> None:
     from regvar.l7_report.run import write_report
 
     for path in write_report(load_run_config(config), config):
+        typer.echo(f"wrote {path}")
+
+
+@app.command()
+def compare(
+    configs: Annotated[
+        list[Path], typer.Argument(help="Run configs to compare; the first is the reference.")
+    ],
+    out: Annotated[
+        Path | None, typer.Option(help="Output folder (default data/comparisons/<runs>).")
+    ] = None,
+    n_bootstraps: Annotated[int, typer.Option(help="Paired bootstrap resamples.")] = 2000,
+    min_per_class: Annotated[
+        int, typer.Option(help="Labels of each class a gene needs for its own row.")
+    ] = 5,
+    baselines: Annotated[
+        bool,
+        typer.Option(
+            "--baselines/--no-baselines",
+            help="Also score the baselines (AlphaGenome, CADD, LightGBM, ...) on the same "
+            "variants and write design-minus-baseline contrasts.",
+        ),
+    ] = False,
+) -> None:
+    """Paired comparison of model designs run on the same data (AUROC differences by group)."""
+    from regvar.evaluation.compare import write_comparison
+
+    for path in write_comparison(configs, out, n_bootstraps, min_per_class, baselines):
         typer.echo(f"wrote {path}")

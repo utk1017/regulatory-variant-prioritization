@@ -99,9 +99,10 @@ MODEL_CARD = ENV.from_string(
 <h1>Model card: regvar {{ run_id }}</h1>
 <p class="muted">{{ created }} · code {{ code_sha[:12] }}</p>
 <h2>What it does</h2><p>Ranks non-coding SNVs in a Mendelian gene panel by pathogenic relevance. Stage 1 infers whether a
-variant changes local regulatory activity, target-gene expression / mRNA level or splicing, from lab measurements and,
-only where those are missing, AlphaGenome 2 predictions. Stage 2 turns the effect in the disease direction, conservation
+variant changes local regulatory activity, target-gene expression / mRNA level or splicing, from lab measurements and
+{{ alphagenome_use | default("only where those are missing,") }} AlphaGenome 2 predictions. Stage 2 turns the effect in the disease direction, conservation
 and gene context into P(pathogenic). Layer 6 calibrates that score to ACMG points per evidence stratum with exCALIBR.</p>
+{% if design %}<h2>Design of this run</h2><table>{% for d in design %}<tr><th>{{ d.name }}</th><td>{{ d.text }}</td></tr>{% endfor %}</table>{% endif %}
 <h2>Intended use</h2><p>Research prioritisation of variants for follow-up. <strong>Not for clinical decision-making.</strong></p>
 <h2>Out of scope</h2><ul><li>Coding and splice-site-adjacent variants (assessed by other rules); indels (v1 is SNV-only).</li>
 <li>Genes acting through translation (FTL, THPO): kept in the panel, never fitted or calibrated, reported separately.</li>

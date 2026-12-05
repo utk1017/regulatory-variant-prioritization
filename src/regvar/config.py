@@ -29,6 +29,13 @@ class CuratedConfig(_Strict):
     disease_tissue: Path
     context_map: Path
     alphagenome_conditions: Path
+    unobservable_assays: Path | None = Field(
+        default=None,
+        description="Lab assays that cannot observe a gene's disease mechanism (v1.1): their "
+        "results never enter that gene's scores, and AlphaGenome fills in as for a gap. "
+        "AlphaGenome cannot observe it either, so the variants such an assay tested never get "
+        "benign points (Layer 6); pathogenic points are still possible",
+    )
 
 
 class RegionsConfig(_Strict):
@@ -121,6 +128,12 @@ class MeasurementConfig(_Strict):
         description="Two-sided significance level each modality's calls were made at",
     )
     min_scale: float = Field(default=1e-3, gt=0, description="Floor for a channel's scale")
+    gap_rule: Literal["strict", "off"] = Field(
+        default="strict",
+        description="strict (v1): AlphaGenome enters a variant's score only where every lab "
+        "modality it stands in for is a gap. off (v1.1): every AlphaGenome record of a scored "
+        "variant enters, and stage 1 weighs it against the lab results",
+    )
 
 
 class Stage1Config(_Strict):
@@ -141,6 +154,13 @@ class Stage1Config(_Strict):
         default=3,
         ge=1,
         description="Fits per fold (different seeds); the lowest final loss is kept",
+    )
+    calibrated_lab_groups: tuple[str, ...] = Field(
+        default=(),
+        description="Coded lab groups (e.g. splicing_assay: 0 / 0.5 / 1) put on the model's scale "
+        "by regression calibration (v1.1): where such a group is a variant's only scored evidence "
+        "for its mechanism, the effect becomes the mean AlphaGenome-only effect of variants with "
+        "the same code in other genes",
     )
 
 
@@ -192,6 +212,16 @@ class CalibrationConfig(_Strict):
         description="Fixed prior for posteriors and points; None = estimated from the population "
         "sample (the estimate is always reported)",
     )
+    posterior_from: Literal["full_fit", "bootstrap_median"] = Field(
+        default="full_fit",
+        description="Log LR and posterior from the single full-data fit (v1) or the median over "
+        "the bootstrap fits (v1.1: one fit can land on a solution that caps the LR)",
+    )
+    monotone_points: bool = Field(
+        default=False,
+        description="v1.1: points never fall as the score rises (one-sided thresholds over the "
+        "calibration samples' score range; scores beyond it get the end values)",
+    )
 
 
 class EvaluationConfig(_Strict):
@@ -204,6 +234,9 @@ class EvaluationConfig(_Strict):
         "logistic",
         "lightgbm_visible",
         "lightgbm_hidden",
+        "logistic_no_lab",
+        "lightgbm_no_lab",
+        "lightgbm_tested_only",
         "cadd",
         "regbase",
         "avi",
@@ -231,8 +264,17 @@ class OutputConfig(_Strict):
     )
 
 
+UPSTREAM_STEPS = ("l0", "l1", "l2", "l3", "regional")
+
+
 class RunConfig(_Strict):
     run_id: str = Field(pattern=r"^[A-Za-z0-9_.-]+$")
+    upstream_run: str | None = Field(
+        default=None,
+        pattern=r"^[A-Za-z0-9_.-]+$",
+        description="Reuse this run's Layer 0-3 outputs and regional extracts instead of making "
+        "new ones: design variants of the model (v1.1) share v1's data and AlphaGenome calls",
+    )
     genome_build: Literal["GRCh38"] = "GRCh38"
     seed: int
     data_dir: Path = Path("data")
@@ -249,6 +291,18 @@ class RunConfig(_Strict):
     calibration: CalibrationConfig = CalibrationConfig()
     evaluation: EvaluationConfig = EvaluationConfig()
     output: OutputConfig = OutputConfig()
+
+    @model_validator(mode="after")
+    def _upstream_is_another_run(self) -> RunConfig:
+        if self.upstream_run == self.run_id:
+            raise ValueError("upstream_run must name a different run")
+        return self
+
+    def run_for(self, step: str) -> str:
+        """The run whose output folder holds ``step`` (the upstream run for Layers 0-3)."""
+        if self.upstream_run and step in UPSTREAM_STEPS:
+            return self.upstream_run
+        return self.run_id
 
 
 class Access(StrEnum):

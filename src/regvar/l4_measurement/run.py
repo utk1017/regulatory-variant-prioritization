@@ -9,7 +9,7 @@ import polars as pl
 from regvar.config import RunConfig
 from regvar.l0_intake.panel import load_disease_tissue, load_panel
 from regvar.l2_gaps.relevance import annotate
-from regvar.l4_measurement import features, measurements
+from regvar.l4_measurement import features, gap_rule, measurements
 from regvar.manifest import new_manifest, read_manifest, require_trustworthy, write_manifest
 from regvar.ontology import Ontology
 from regvar.paths import DataLayout
@@ -18,13 +18,14 @@ from regvar.sources.raw import raw_file
 
 def write_measurements(config: RunConfig, config_path: Path) -> tuple[Path, ...]:
     layout = DataLayout(config.data_dir)
-    run = {step: layout.run(config.run_id, step) for step in ("l0", "l1", "l2", "l3")}
+    run = {step: layout.run(config.run_for(step), step) for step in ("l0", "l1", "l2", "l3")}
     for step in ("l2", "l3"):
         require_trustworthy(read_manifest(run[step]), allow_degraded=config.allow_degraded)
     inputs = {
         "evidence": run["l2"] / "evidence_relevance.parquet",
         "alphagenome": run["l3"] / "evidence_alphagenome.parquet",
         "queues": run["l2"] / "alphagenome_queues.parquet",
+        "availability": run["l2"] / "availability.parquet",
         "strata": run["l2"] / "strata.parquet",
         "variants": run["l0"] / "variants.parquet",
         "gene_context": run["l0"] / "gene_context.parquet",
@@ -33,6 +34,11 @@ def write_measurements(config: RunConfig, config_path: Path) -> tuple[Path, ...]
         "panel": config.curated.panel,
         "disease_tissue": config.curated.disease_tissue,
         "context_map": config.curated.context_map,
+        **(
+            {"unobservable_assays": config.curated.unobservable_assays}
+            if config.curated.unobservable_assays
+            else {}
+        ),
         "uberon": raw_file(layout, "uberon", "uberon-basic.obo"),
         "cell_ontology": raw_file(layout, "cell_ontology", "cl-basic.obo"),
     }
@@ -60,10 +66,18 @@ def write_measurements(config: RunConfig, config_path: Path) -> tuple[Path, ...]
     lab = measurements.lab_measurements(
         pl.concat([evidence, training_lab.select(evidence.columns)]), config.measurement
     )
+    queues = pl.read_parquet(inputs["queues"])
+    extra_gaps = None
+    if "unobservable_assays" in inputs:
+        unobservable = gap_rule.load_unobservable(inputs["unobservable_assays"], panel)
+        lab = gap_rule.mark_unobservable(lab, unobservable)
+        extra_gaps = gap_rule.unobservable_gaps(
+            pl.read_parquet(inputs["availability"]), queues, unobservable
+        )
     table, scales = measurements.build(
         lab,
         measurements.alphagenome_measurements(
-            alphagenome, pl.read_parquet(inputs["queues"]), located
+            alphagenome, queues, located, config.measurement.gap_rule, extra_gaps
         ),
         training_variants,
         config.measurement.min_scale,
@@ -91,6 +105,7 @@ def write_measurements(config: RunConfig, config_path: Path) -> tuple[Path, ...]
         "records": table.height,
         "scored_records": int(table["scoring_use"].sum()),
         "training_records": int(table["training_only"].sum()),
+        "unobservable_gap_outputs": 0 if extra_gaps is None else extra_gaps.height,
         "variants": variant_table.height,
         **{f"group:{group}": n for group, n in table.group_by("group").len().sort("group").rows()},
     }

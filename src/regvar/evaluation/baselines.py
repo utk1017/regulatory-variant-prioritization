@@ -3,7 +3,16 @@ LightGBM with missingness visible vs hidden, and external scores (CADD, regBase,
 
 The learned baselines see the same evidence as regvar, flattened into one row per variant, and
 are scored leave-one-gene-out like regvar. LightGBM with missingness *visible* can learn "has an
-eQTL result = common = benign"; hiding missingness shows how much of its accuracy is that shortcut.
+eQTL result = common = benign".
+
+Hiding missingness (untested = 0) does not stop that shortcut: real measurements are never
+exactly 0, so a tree still sees who was tested. Hence three more (v1.1):
+- ``logistic_no_lab`` / ``lightgbm_no_lab``: the same models without lab columns (AlphaGenome,
+  conservation, region and gene features). These are the fair flexible comparators.
+- ``lightgbm_tested_only``: each lab column replaced by a flag, 1 if that lab tested the variant.
+  It knows who was tested and nothing that was measured. If it scores like ``lightgbm_hidden``,
+  the lab columns help only through testing status. (Shuffling the values among tested variants
+  is a noisier version of the same control: its result varies with the shuffle.)
 """
 
 from __future__ import annotations
@@ -21,6 +30,16 @@ KEYS = ["variant_key", "gene_id"]
 LAB_GROUPS = ("mpra", "mpra_utr", "eqtl", "sqtl", "splicing_assay")
 REGIONS = ("promoter", "utr5", "utr3", "intron_proximal", "intron_deep", "distal")
 EXTERNAL = ("cadd", "regbase", "avi")
+
+# learned baseline -> (model, missingness visible, lab evidence: "values" | "none" | "tested")
+LEARNED: dict[str, tuple[str, bool, str]] = {
+    "logistic": ("logistic", False, "values"),
+    "lightgbm_visible": ("lightgbm", True, "values"),
+    "lightgbm_hidden": ("lightgbm", False, "values"),
+    "logistic_no_lab": ("logistic", False, "none"),
+    "lightgbm_no_lab": ("lightgbm", False, "none"),
+    "lightgbm_tested_only": ("lightgbm", False, "tested"),
+}
 
 
 def evidence_features(measurements: pl.DataFrame, variants: pl.DataFrame) -> pl.DataFrame:
@@ -44,7 +63,26 @@ def evidence_features(measurements: pl.DataFrame, variants: pl.DataFrame) -> pl.
         .agg(pl.col("value").max())
         .pivot(on="column", index=KEYS, values="value")
     )
+    # sorted columns: group_by order varies between runs, and LightGBM breaks ties by column
+    wide = wide.select(*KEYS, *sorted(c for c in wide.columns if c not in KEYS))
     return variants.select(KEYS).join(wide, on=KEYS, how="left")
+
+
+def lab_columns(evidence: pl.DataFrame) -> list[str]:
+    """Evidence columns that hold lab results (everything but AlphaGenome)."""
+    return [c for c in evidence.columns if c.startswith("x_") and not c.startswith("x_alphagenome")]
+
+
+def without_lab(evidence: pl.DataFrame) -> pl.DataFrame:
+    return evidence.drop(lab_columns(evidence))
+
+
+def tested_only(evidence: pl.DataFrame) -> pl.DataFrame:
+    """Each lab column as a flag: 1 where that lab tested the variant, missing elsewhere."""
+    return evidence.with_columns(
+        pl.when(pl.col(c).is_not_null()).then(1.0).otherwise(None).alias(c)
+        for c in lab_columns(evidence)
+    )
 
 
 def feature_matrix(
@@ -172,10 +210,15 @@ def baseline_scores(
             out[name] = variants.select(*KEYS, score="phylop")
         elif name == "alphagenome":
             out[name] = alphagenome_alone(evidence)
-        elif name in ("logistic", "lightgbm_visible", "lightgbm_hidden"):
-            visible = name == "lightgbm_visible"
-            features, columns = feature_matrix(variants, evidence, visible_missingness=visible)
-            model = logistic_model if name == "logistic" else lightgbm_model
+        elif name in LEARNED:
+            kind, visible, lab = LEARNED[name]
+            seen = {
+                "values": lambda: evidence,
+                "none": lambda: without_lab(evidence),
+                "tested": lambda: tested_only(evidence),
+            }[lab]()
+            features, columns = feature_matrix(variants, seen, visible_missingness=visible)
+            model = logistic_model if kind == "logistic" else lightgbm_model
             scored = leave_one_gene_out(variants, features, columns, model)
             out[name] = scored.with_columns(probability=pl.col("score"))
         elif name in EXTERNAL:

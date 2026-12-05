@@ -10,6 +10,7 @@ import numpy as np
 import polars as pl
 
 from regvar.config import RunConfig
+from regvar.l4_measurement import gap_rule
 from regvar.l5_model.pipeline import ModelArtifacts
 from regvar.l5_model.run import load_draws
 from regvar.l6_calibration.run import load_results
@@ -65,10 +66,67 @@ def case_studies(table: pl.DataFrame) -> list[tuple[str, dict[str, object]]]:
     return picks
 
 
+GAP_RULE_TEXT = {
+    "strict": "Gap rule strict: AlphaGenome enters a variant's score only where no lab result "
+    "covers what it stands in for; a lab result replaces the prediction.",
+    "off": "Gap rule off: every AlphaGenome record of a scored variant enters its score, and "
+    "stage 1 weighs it against the lab results for the same effect.",
+}
+
+
+def design_summary(config: RunConfig) -> list[dict[str, str]]:
+    """The run's design choices for the model card, read from its config."""
+    rows = []
+    if config.upstream_run:
+        text = f"Layers 0-3 and the regional extracts come from run {config.upstream_run}."
+        rows.append({"name": "Shared data", "text": text})
+    rows.append({"name": "AlphaGenome use", "text": GAP_RULE_TEXT[config.measurement.gap_rule]})
+    groups = config.model.stage1.calibrated_lab_groups
+    coded = (
+        f"{', '.join(groups)}: each code is read as the mean AlphaGenome-only effect of variants "
+        "with the same code in other genes (regression calibration; no labels used)."
+        if groups
+        else "Read by stage 1 as noisy measurements of the effect, with a fixed standard error."
+    )
+    rows.append({"name": "Coded lab results", "text": coded})
+    path = config.curated.unobservable_assays
+    if path is not None:
+        table = pl.read_csv(path, separator="\t", infer_schema_length=0)
+        for row in table.iter_rows(named=True):
+            text = (
+                "Left out of the score; AlphaGenome fills in, and the variants it tested get no "
+                f"benign points. {row['rationale']}"
+            )
+            rows.append(
+                {"name": f"Unobservable: {row['gene_symbol']} {row['modality']}", "text": text}
+            )
+    calibration = config.calibration
+    prior = (
+        f"fixed at {calibration.prior_override:g}"
+        if calibration.prior_override is not None
+        else "estimated from the population sample"
+    )
+    source = (
+        "the median over the bootstrap fits"
+        if calibration.posterior_from == "bootstrap_median"
+        else "the full-data fit"
+    )
+    rule = f"{100 - calibration.percentile:g}% of the {calibration.n_bootstraps} bootstrap fits"
+    order = (
+        "; they never fall as the score rises (one-sided thresholds)."
+        if calibration.monotone_points
+        else "."
+    )
+    text = f"Prior {prior}. Log LR and posterior from {source}. Points need {rule}{order}"
+    rows.append({"name": "Calibration", "text": text})
+    return rows
+
+
 def write_report(config: RunConfig, config_path: Path) -> tuple[Path, ...]:
     layout = DataLayout(config.data_dir)
     run = {
-        s: layout.run(config.run_id, s) for s in ("l1", "l2", "l3", "l4", "l5", "l6", "evaluate")
+        s: layout.run(config.run_for(s), s)
+        for s in ("l1", "l2", "l3", "l4", "l5", "l6", "evaluate")
     }
     for step in ("l5", "l6"):
         require_trustworthy(read_manifest(run[step]), allow_degraded=config.allow_degraded)
@@ -84,8 +142,14 @@ def write_report(config: RunConfig, config_path: Path) -> tuple[Path, ...]:
         "calibration": run["l6"] / "calibration.parquet",
         "strata": run["l6"] / "strata.json",
     }
-    variants = pl.read_parquet(inputs["variants"])
     measurements = pl.read_parquet(inputs["measurements"])
+    if config.curated.unobservable_assays is not None:
+        inputs["unobservable_assays"] = config.curated.unobservable_assays
+    variants = gap_rule.flag_unobservable(
+        pl.read_parquet(inputs["variants"]),
+        measurements,
+        gap_rule.load_configured(config.curated),
+    )
     scores = pl.read_parquet(inputs["scores"])
     effects = pl.read_parquet(inputs["effects"])
     calibration = pl.read_parquet(inputs["calibration"])
@@ -224,6 +288,10 @@ def write_report(config: RunConfig, config_path: Path) -> tuple[Path, ...]:
         paths["model_card"],
         common
         | {
+            "design": design_summary(config),
+            "alphagenome_use": "only where those are missing,"
+            if config.measurement.gap_rule == "strict"
+            else "alongside them,",
             "sources": sorted(sources.items()),
             "data_summary": (
                 f"{table.height} variant-gene pairs in {table['gene_id'].n_unique()} genes; "

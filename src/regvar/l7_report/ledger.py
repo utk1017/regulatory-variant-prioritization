@@ -25,13 +25,19 @@ def _points(
     results: dict[str, StratumResult],
     config: CalibrationConfig,
 ) -> pl.DataFrame:
-    table = scores.join(variants.select(*KEYS, "stratum", "in_scope"), on=KEYS)
+    flag = ["mechanism_unobservable"] if "mechanism_unobservable" in variants.columns else []
+    table = scores.join(variants.select(*KEYS, "stratum", "in_scope", *flag), on=KEYS)
     parts = []
     for (stratum,), rows in table.group_by("stratum", maintain_order=True):
         result = results.get(str(stratum))
         if result is None or not rows["in_scope"].fill_null(False).any():
             continue
-        assigned = assign(result, rows["score"].to_numpy(), config)
+        assigned = assign(
+            result,
+            rows["score"].to_numpy(),
+            config,
+            unobservable=rows["mechanism_unobservable"] if flag else None,
+        )
         parts.append(rows.select(KEYS).with_columns(points=assigned["points"]))
     return (
         pl.concat(parts)
@@ -52,7 +58,9 @@ def evidence_ledger(
 ) -> pl.DataFrame:
     """Long table: keys, modality, kind (lab / computed), points_without, delta_points.
 
-    ``calibrated``: Layer 6 points for these variants (the full-evidence baseline).
+    ``calibrated``: Layer 6 points for these variants (the full-evidence baseline). With a
+    ``mechanism_unobservable`` column in ``variants``, rescored points follow Layer 6's rule for
+    those variants (no benign points).
     """
     variants = variants.filter(pl.col("in_scope").fill_null(False))
     records = measurements.filter(pl.col("scoring_use") & ~pl.col("training_only")).join(

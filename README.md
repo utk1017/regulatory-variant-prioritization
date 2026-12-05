@@ -97,6 +97,15 @@ Times are from an 18-thread laptop. Every command takes `--config` (default
   for smoke-testing code changes. Copy Layers 0–4 of v1 into `data/runs/trial/` first. Its
   numbers are not results.
 
+v1.1 design variants: `configs/run_v1_1_calibrated.yaml` and `configs/run_v1_1_off.yaml` reuse
+v1's Layers 0–3. Run `regvar l4` and `regvar l5` with each, then `regvar compare` (add
+`--baselines` to compare against AlphaGenome, CADD, LightGBM and the rest on the same variants).
+Results: calibrated is the v1.1 headline; see [`docs/v1_1_designs.md`](docs/v1_1_designs.md).
+Layer 6 fixes (2026-12-05): no benign points where no source can see the mechanism, posterior
+from the bootstrap median, monotone points. The calibrated run's `l6 --reuse-fits`, `evaluate`
+and `l7` were re-run with them; after a change to Layer 6 rules only, `--reuse-fits` avoids the
+13-hour refit.
+
 Not done in v1:
 
 - **Temporal hold-out:** place a later ClinVar release with `regvar fetch clinvar_holdout` and

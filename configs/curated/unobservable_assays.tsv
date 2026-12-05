@@ -1,0 +1,2 @@
+gene_symbol	gene_id	modality	rationale
+SHH	ENSG00000164690	mpra	Pathogenic ZRS variants cause ectopic anterior SHH expression in the limb bud: they change where the enhancer is active. The Kircher MPRA measures how active the enhancer is in NIH3T3 fibroblasts co-transfected with limb transcription factors, which cannot show where in the limb bud it fires. Added in v1.1 after the v1 results (SHH AUROC 0.54 with the MPRA in the score); disclosed as post hoc.

@@ -100,7 +100,7 @@ def write_evaluation(
         variants,
         measurements,
         pl.read_parquet(inputs["points"]),
-        layout.run(config.run_id, "regional"),
+        layout.run(config.run_for("regional"), "regional"),
     )
     notes += skipped
     for name, table in baselines.items():

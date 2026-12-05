@@ -75,6 +75,26 @@ def test_learned_baselines_score_out_of_gene() -> None:
     assert logistic["score"].is_between(0, 1).all()
 
 
+def test_lab_free_and_tested_only_baselines() -> None:
+    measurements, variants = synthetic.panel()
+    evidence = baselines.evidence_features(measurements, variants)
+    lab = baselines.lab_columns(evidence)
+    assert lab and not any(c.startswith("x_alphagenome") for c in lab)
+    assert not set(lab) & set(baselines.without_lab(evidence).columns)
+    flags = baselines.tested_only(evidence)
+    for column in lab:  # who was tested is kept, what was measured is not
+        assert flags[column].is_null().to_list() == evidence[column].is_null().to_list()
+        assert set(flags[column].drop_nulls()) == {1.0}
+    names = ("logistic_no_lab", "lightgbm_no_lab", "lightgbm_tested_only")
+    scored, _ = baselines.baseline_scores(
+        names, variants, measurements, pl.DataFrame(), synthetic.Path("/nonexistent")
+    )
+    assert set(scored) == set(names)
+    for table in scored.values():
+        assert table.height == variants.height
+        assert table["score"].is_between(0, 1).all()
+
+
 def test_shuffle_keeps_label_counts_per_gene() -> None:
     _, variants = synthetic.panel()
     # unlabelled variants (no label) are present in real runs and stay unlabelled

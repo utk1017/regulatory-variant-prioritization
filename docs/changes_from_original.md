@@ -196,3 +196,31 @@ These follow the agreed design; they record how it was realised.
 | Temporal hold-out | A later ClinVar release placed manually | The next monthly release did not exist yet |
 | Element-level CRISPR | Carried in Layer 4 but not used by stage 1 | No CRISPR result overlaps the panel in v1 |
 | SpliceVarDB source | The UCSC Genome Browser copy (`SVDB.bb`, Nov 2024, converted by the SpliceVarDB authors) instead of the registration-only download; splice-altering = positive (effect 1), low-frequency = positive (0.5), normal = tested-null (0), conflicting = not used; splicing-assay words added to the circularity search (template sentences that only list possible criteria, e.g. "based on a combination of the following: ..., RNA analysis, ...", are ignored) | The SpliceVarDB site was down; same data. Labels of intronic variants often rest on the same RNA / minigene experiments |
+
+## 8. v1.1 gap-rule design variants (2026-11-28)
+
+v1's results showed that the rule "AlphaGenome only fills gaps" cost accuracy on evidence-rich
+variants. It was not a weakness of AlphaGenome:
+- SpliceVarDB's codes entered on the wrong scale;
+- the ZRS MPRA cannot see the ZRS disease mechanism.
+
+v1 stays as reported. Two variants are added as configuration switches, with a comparison
+pre-registered before they are run. See [`v1_1_designs.md`](v1_1_designs.md).
+
+| Item | v1 | v1.1 | Why |
+|---|---|---|---|
+| AlphaGenome where lab evidence exists | Never in the score | Unchanged (calibrated design), or combined by stage 1 (off design) | Tests "replace" against "combine" on the same data |
+| Coded lab results (SpliceVarDB) | A noisy reading of the splicing effect (1 / 0.5 / 0) | Regression calibration: the mean AlphaGenome-only effect of same-code variants in other genes | The fixed SE plus the population prior shrank "splice-altering" to ~1.6, against ~2.5 for AlphaGenome |
+| Assays that cannot observe the mechanism | Scored like any lab result | Listed in `unobservable_assays.tsv` (SHH / MPRA): kept for fitting, out of the score, AlphaGenome fills in | An activity assay in one cell line cannot show ectopic expression; disclosed as post hoc |
+| Re-using data across runs | One run = all layers | `upstream_run` reuses another run's Layers 0–3 | Same variants, evidence and AlphaGenome calls for every design |
+| Learned baselines | Logistic and LightGBM with lab columns (missingness visible or hidden) | Also without lab columns, and LightGBM with tested / not-tested flags only | A model that knows only who was tested scores as high as one with the measured values (0.959 vs 0.958 in scope), so the old LightGBM numbers measure testing status |
+| Baseline feature order | Varied between runs | Sorted | LightGBM breaks ties by column order, so its results were not exactly reproducible |
+| Benign points where no source sees the mechanism | Allowed | Withheld for the variants an unobservable assay tested (2026-12-05) | AlphaGenome cannot see ectopic limb expression either; 3 of the 7 pathogenic ZRS variants had benign points |
+| Calibrated posterior (`RV_POST`) | From the single full-data mixture fit | Median over the bootstrap fits (`calibration.posterior_from`, 2026-12-05) | One full fit capped the sparse LR at ~20, so no posterior passed 0.475 |
+| Points against the score | The 95% rule at each score | Never fall as the score rises (`calibration.monotone_points`, 2026-12-05) | Few samples at the top made rich points fall 5 → 4 → 3; ClinGen thresholds are one-sided |
+| Model card | Fixed description | Names the run's design, read from its config | The first v1.1 card did not say which design produced it |
+
+Results (2026-11-29): calibrated is the v1.1 headline (in scope 0.944, rich 0.929, against v1's
+0.929 and 0.834). Off ties with it (rich 0.933), so by the pre-registered rule v2 is optional.
+Details, disclosures and the comparison with the baselines are in
+[`v1_1_designs.md`](v1_1_designs.md#results-2026-11-29).

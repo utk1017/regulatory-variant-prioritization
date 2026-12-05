@@ -10,6 +10,7 @@ import numpy as np
 import polars as pl
 
 from regvar.config import CalibrationConfig, RunConfig
+from regvar.l4_measurement import gap_rule
 from regvar.l5_model.pipeline import ModelArtifacts
 from regvar.l6_calibration import excalibr_adapter
 from regvar.l6_calibration.calibrate import (
@@ -46,7 +47,9 @@ def calibrate_all(
     ``saved``: reuse an earlier run's fits (``load_saved_fits``) instead of refitting.
 
     ``table``: Layer 4 variant table joined with Layer 5 scores (``score``). Rows are sorted
-    first, so bootstrap resamples do not depend on input row order.
+    first, so bootstrap resamples do not depend on input row order. With a
+    ``mechanism_unobservable`` column (``gap_rule.flag_unobservable``), those variants get no
+    benign points.
     """
     table = table.sort(KEYS)
     results: dict[str, StratumResult] = {}
@@ -66,7 +69,14 @@ def calibrate_all(
             bootstrap=bootstrap,
             saved=None if saved is None else saved[name],
         )
-        assigned = assign(results[name], scores, config)
+        assigned = assign(
+            results[name],
+            scores,
+            config,
+            unobservable=rows["mechanism_unobservable"]
+            if "mechanism_unobservable" in rows.columns
+            else None,
+        )
         parts.append(
             rows.select(*KEYS, "score").with_columns(assigned, calibration_group=pl.lit(name))
         )
@@ -124,6 +134,9 @@ def load_results(directory: Path) -> dict[str, StratumResult]:
             result.bootstrap_index = boot["index"]
             result.bootstrap_estimated_priors = boot["estimated_priors"]
             result.settings = boot["settings"]
+            if info.get("score_range") is not None:
+                low, high = info["score_range"]
+                result.score_range = (float(low), float(high))
         results[name] = result
     return results
 
@@ -159,7 +172,13 @@ def write_calibration(
         "stage1_params": run["l5"] / "stage1_params.npz",
         "stage2_fits": run["l5"] / "stage2_fits.npz",
     }
-    variants = pl.read_parquet(inputs["variants"])
+    unobservable = gap_rule.load_configured(config.curated)
+    if config.curated.unobservable_assays is not None:
+        inputs["unobservable_assays"] = config.curated.unobservable_assays
+    measurements = pl.read_parquet(inputs["measurements"])
+    variants = gap_rule.flag_unobservable(
+        pl.read_parquet(inputs["variants"]), measurements, unobservable
+    )
     scores = pl.read_parquet(inputs["scores"])
     table = variants.join(scores.select(*KEYS, "score"), on=KEYS)
     out_dir = layout.run(config.run_id, "l6")
@@ -187,7 +206,7 @@ def write_calibration(
     save_bootstraps(outputs["bootstraps"], results)
 
     masked, summary = run_masking(
-        pl.read_parquet(inputs["measurements"]),
+        measurements,
         variants,
         scores,
         ModelArtifacts.load(run["l5"]),
@@ -210,6 +229,7 @@ def write_calibration(
             for s, n in calibrated.group_by("strength").len().sort("strength").rows()
         },
     }
+    manifest.counts["unobservable_variants"] = int(variants["mechanism_unobservable"].sum())
     manifest.warnings = [f"{name}: {r.note}" for name, r in results.items() if r.note]
     if reuse_fits:
         manifest.warnings.append("mixture fits reused from the previous Layer 6 output")

@@ -36,3 +36,16 @@ def test_every_layer_is_a_command(step: str) -> None:
 def test_l3_rejects_unknown_steps() -> None:
     result = runner.invoke(app, ["l3", "bogus"])
     assert result.exit_code != 0
+
+
+def test_compare_is_a_command() -> None:
+    result = runner.invoke(app, ["compare", "--help"])
+    assert result.exit_code == 0, result.output
+    assert "--baselines" in result.output
+
+
+@pytest.mark.parametrize("step", [["l2"], ["l3", "plan"], ["l1"], ["fetch-regions", "gnomad"]])
+def test_runs_reusing_upstream_data_refuse_to_make_their_own(step: list[str]) -> None:
+    result = runner.invoke(app, [*step, "--config", "configs/run_v1_1_off.yaml"])
+    assert result.exit_code != 0
+    assert "reuses Layers 0-3 from run v1" in result.output

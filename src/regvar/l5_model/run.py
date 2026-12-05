@@ -78,6 +78,11 @@ def write_model(config: RunConfig, config_path: Path) -> tuple[Path, ...]:
         "variants_scored": predictions.height,
         "stage2_fits": len(outputs_model.artifacts.fits),
         "logo_scored": int(predictions["fit"].str.starts_with("logo:").sum()),
+        "lab_calibrated_variants": int(
+            outputs_model.effects["calibrated_latents"].is_not_null().sum()
+        )
+        if "calibrated_latents" in outputs_model.effects.columns
+        else 0,
     }
     write_manifest(manifest, out_dir, outputs=[*outputs.values(), *artifact_paths])
     return tuple(outputs.values())

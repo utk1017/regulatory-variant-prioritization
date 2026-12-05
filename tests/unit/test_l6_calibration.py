@@ -10,10 +10,17 @@ import pytest
 from numpy.typing import NDArray
 
 from regvar.config import CalibrationConfig
-from regvar.l6_calibration.calibrate import assign, calibrate_stratum, sample_index, score_ranges
+from regvar.l6_calibration.calibrate import (
+    StratumResult,
+    assign,
+    calibrate_stratum,
+    monotone,
+    sample_index,
+    score_ranges,
+)
 from regvar.l6_calibration.masking import masked_records
 from regvar.l6_calibration.mixture import MixtureFit, points_from_lr, posterior, strength
-from regvar.l6_calibration.run import load_saved_fits, save_bootstraps
+from regvar.l6_calibration.run import load_results, load_saved_fits, save_bootstraps
 
 FIT = MixtureFit(
     components=((0.0, -1.0, 1.0), (0.0, 2.0, 1.0)),
@@ -162,6 +169,87 @@ def test_saved_fits_are_reused_without_refitting_and_only_for_the_same_data(
     with pytest.raises(ValueError, match="other data or fit settings"):
         more = second.model_copy(update={"n_bootstraps": 7})
         calibrate_stratum("sparse", scores, samples, more, 0, fit_fn=no_refit, saved=saved)
+
+
+def test_monotone_points_never_fall_as_the_score_rises() -> None:
+    # a rule that dips at both ends: 0 below -3, benign -1 to -1, 2 then 5, and 3 at the top
+    def dipping(x: NDArray[np.float64]) -> NDArray[np.int64]:
+        return np.select([x < -3, x < -1, x < 1, x < 2, x < 3], [0, -1, 0, 2, 5], default=3).astype(
+            np.int64
+        )
+
+    scores = np.array([-5.0, -4.0, -2.0, 0.0, 1.5, 2.5, 3.5, 10.0, np.nan])
+    points = monotone(dipping, scores, lo=-4.5, hi=4.0)
+    # beyond [lo, hi] the end values; nothing falls; a missing score gets 0
+    assert points.tolist() == [-1, -1, -1, 0, 2, 5, 5, 5, 0]
+    # an inverted fit (benign evidence above pathogenic evidence) gives no points anywhere:
+    # every score has pathogenic evidence below it and benign evidence above it
+    inverted = monotone(lambda x: np.where(x < 0, 2, -1), np.array([-1.0, 1.0]), lo=-2, hi=2)
+    assert inverted.tolist() == [0, 0]
+
+
+def _result_with_bootstraps(locs: Sequence[float]) -> StratumResult:
+    """A stratum whose bootstrap fits differ only in where the pathogenic component sits."""
+
+    def fit(loc: float) -> MixtureFit:
+        return MixtureFit(((0.0, -1.0, 1.0), (0.0, loc, 1.0)), FIT.weights)
+
+    return StratumResult(
+        "rich",
+        True,
+        {"pathogenic": 30, "benign": 30, "population": 50},
+        fit=FIT,
+        prior=0.1,
+        bootstrap_fits=[fit(loc) for loc in locs],
+        bootstrap_priors=[0.1] * len(locs),
+        score_range=(-3.0, 4.0),
+    )
+
+
+def test_posterior_can_come_from_the_bootstrap_median() -> None:
+    result = _result_with_bootstraps([1.0, 2.5, 4.0])
+    scores = np.array([-2.0, 0.5, 3.0])
+    full = assign(result, scores, CalibrationConfig(), thresholds)
+    np.testing.assert_allclose(full["log_lr"].to_numpy(), FIT.log_lr(scores))
+    by_median = CalibrationConfig(posterior_from="bootstrap_median")
+    median = assign(result, scores, by_median, thresholds)
+    expected = np.median([f.log_lr(scores) for f in result.bootstrap_fits], axis=0)
+    np.testing.assert_allclose(median["log_lr"].to_numpy(), expected)
+    np.testing.assert_allclose(median["posterior"].to_numpy(), posterior(expected, 0.1))
+    assert median["points"].to_list() == full["points"].to_list()  # points: the 95% rule only
+
+
+def test_monotone_points_need_the_score_range() -> None:
+    result = _result_with_bootstraps([2.0, 2.0])
+    config = CalibrationConfig(monotone_points=True)
+    ranked = assign(result, np.array([-2.0, 0.0, 2.0, 6.0]), config, thresholds)["points"]
+    assert ranked.to_list() == sorted(ranked.to_list())
+    result.score_range = None
+    with pytest.raises(ValueError, match="score range"):
+        assign(result, np.array([0.0]), config, thresholds)
+
+
+def test_unobservable_variants_get_no_benign_points() -> None:
+    config = CalibrationConfig(min_labels=5, n_bootstraps=20, n_jobs=1)
+    scores, samples = _data(30)
+    result = calibrate_stratum("sparse", scores, samples, config, 0, fit_fn=_fake_fit)
+    both = np.array([6.0, -5.0])
+    plain = assign(result, both, config, thresholds)["points"].to_list()
+    assert plain[0] > 0 > plain[1]
+    blind = assign(result, both, config, thresholds, unobservable=np.array([True, True]))
+    assert blind["points"].to_list() == [plain[0], 0]  # pathogenic points stay possible
+    with pytest.raises(ValueError, match="rows"):
+        assign(result, both, config, thresholds, unobservable=np.array([True]))
+
+
+def test_score_range_is_saved_and_restored(tmp_path: Path) -> None:
+    scores, samples = _data(30)
+    config = CalibrationConfig(min_labels=5, n_bootstraps=3, n_jobs=1)
+    original = calibrate_stratum("sparse", scores, samples, config, 0, fit_fn=_fake_fit)
+    assert original.score_range == (float(scores.min()), float(scores.max()))
+    (tmp_path / "strata.json").write_text(json.dumps({"sparse": original.summary()}))
+    save_bootstraps(tmp_path / "bootstrap_fits.json.gz", {"sparse": original})
+    assert load_results(tmp_path)["sparse"].score_range == original.score_range
 
 
 def test_masking_keeps_only_alphagenome_records() -> None:

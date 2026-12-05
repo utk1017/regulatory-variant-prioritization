@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import warnings
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any
 
 import numpy as np
@@ -66,6 +68,7 @@ class StratumResult:
     prior_source: str = "estimated"  # or "fixed" (prior_override)
     settings: dict[str, Any] = field(default_factory=dict)  # what the fits depend on
     note: str = ""
+    score_range: tuple[float, float] | None = None  # calibration samples' scores (monotone points)
 
     def summary(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -86,6 +89,8 @@ class StratumResult:
                 "n_bootstraps": len(self.bootstrap_fits),
                 "mixture": self.fit.to_dict(),
             }
+            if self.score_range is not None:
+                out["score_range"] = list(self.score_range)
         return out
 
 
@@ -183,7 +188,9 @@ def calibrate_stratum(
         fit = saved.fit
     else:
         fit = fit_fn(x, s, config.components, config.fits_per_bootstrap, seed)
-    result = StratumResult(name, True, counts, fit, settings=settings)
+    result = StratumResult(
+        name, True, counts, fit, settings=settings, score_range=(float(x.min()), float(x.max()))
+    )
     if has_population:
         result.estimated_prior = estimate(fit, x, s)
     if bootstrap:
@@ -223,16 +230,101 @@ def calibrate_stratum(
     return result
 
 
+@lru_cache(maxsize=256)
+def _thresholds(
+    threshold_fn: ThresholdFn, prior: float
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    return threshold_fn(prior, POINT_VALUES)
+
+
+def _fits(result: StratumResult) -> tuple[list[MixtureFit], list[float]]:
+    """The fits and priors the 95% rule runs over (the full fit alone without bootstraps)."""
+    assert result.fit is not None and result.prior is not None
+    fits = result.bootstrap_fits or [result.fit]
+    priors = result.bootstrap_priors or [result.prior]
+    if len(fits) != len(priors):
+        raise ValueError(f"{result.name}: {len(fits)} fits but {len(priors)} priors")
+    return fits, priors
+
+
+def _bootstrap_log_lr(result: StratumResult, scores: NDArray[np.float64]) -> NDArray[np.float64]:
+    """(fits, n) log LR under each fit of the 95% rule."""
+    return np.stack([fit.log_lr(scores) for fit in _fits(result)[0]])
+
+
+def _rule_points(
+    result: StratumResult,
+    log_lrs: NDArray[np.float64],
+    config: CalibrationConfig,
+    threshold_fn: ThresholdFn,
+) -> NDArray[np.int64]:
+    """The 95% rule: each fit gives points at its own prior; a pathogenic strength is kept only
+    if the ``percentile``-th percentile of the fits' points reaches it (benign: the mirror)."""
+    priors = _fits(result)[1]
+    boot_points = np.empty(log_lrs.shape, dtype=np.int64)
+    for b, prior in enumerate(priors):
+        lr_p, lr_b = _thresholds(threshold_fn, float(prior))
+        boot_points[b] = points_from_lr(log_lrs[b], lr_p, lr_b, POINT_VALUES)
+    pathogenic = np.floor(np.percentile(np.maximum(boot_points, 0), config.percentile, axis=0))
+    benign = np.ceil(np.percentile(np.minimum(boot_points, 0), 100 - config.percentile, axis=0))
+    return np.where(pathogenic > 0, pathogenic, np.where(benign < 0, benign, 0)).astype(np.int64)
+
+
+def monotone(
+    points_at: Callable[[NDArray[np.float64]], NDArray[np.int64]],
+    scores: NDArray[np.float64],
+    lo: float,
+    hi: float,
+    n_grid: int = 4001,
+) -> NDArray[np.int64]:
+    """Points that never fall as the score rises (v1.1, ``monotone_points``).
+
+    ClinGen thresholds are one-sided (score >= t), so a pathogenic strength the rule reaches at
+    some score counts for every higher score, and a benign strength for every lower score. Each
+    score gets the strongest level reached at its own score or, on a grid over [lo, hi], at any
+    lower score (pathogenic) or higher score (benign). [lo, hi] is the calibration samples'
+    score range: scores beyond it get the end values, so mixture tails where no sample lies never
+    set points. A score that would get both a pathogenic and a benign strength (a fit with benign
+    evidence above pathogenic evidence) gets 0. Without monotone points the rule gave the six
+    highest-scoring rich variants 4 and 3 points, below the 5 of lower scores, because few
+    samples lie that high and the bootstrap fits spread out.
+    """
+    scores = np.asarray(scores, dtype=float)
+    points = np.zeros(scores.shape, dtype=np.int64)
+    finite = np.isfinite(scores)
+    if not finite.any():
+        return points
+    grid = np.linspace(lo, hi, n_grid)
+    on_grid = points_at(grid)
+    up = np.maximum.accumulate(np.maximum(on_grid, 0))
+    down = np.minimum.accumulate(np.minimum(on_grid, 0)[::-1])[::-1]
+    x = np.clip(scores[finite], lo, hi)
+    at = points_at(x)
+    pathogenic = np.maximum(np.maximum(at, 0), up[np.searchsorted(grid, x, side="right") - 1])
+    benign = np.minimum(np.minimum(at, 0), down[np.searchsorted(grid, x, side="left")])
+    points[finite] = np.where(
+        (pathogenic > 0) & (benign < 0), 0, np.where(pathogenic > 0, pathogenic, benign)
+    )
+    return points
+
+
 def assign(
     result: StratumResult,
     scores: NDArray[np.float64],
     config: CalibrationConfig,
     threshold_fn: ThresholdFn = excalibr_adapter.tier_thresholds,
+    *,
+    unobservable: NDArray[np.bool_] | pl.Series | None = None,
 ) -> pl.DataFrame:
     """log LR, calibrated posterior and points (95% rule) for any scores in this stratum.
 
-    Points: each bootstrap fit gives points at its own prior; a pathogenic strength is kept only
-    if the ``percentile``-th percentile of bootstrap points reaches it (benign: the mirror).
+    - log LR and posterior: from the full fit, or with ``posterior_from: bootstrap_median`` the
+      median over the bootstrap fits. One fit can land on a solution that caps the LR (v1.1
+      sparse: the top component took 4.5% of the benign weight, so no score passed LR ~20).
+    - Points: the 95% rule (``_rule_points``), made monotone with ``monotone_points``.
+    - ``unobservable``: variants no evidence source can observe the mechanism of
+      (``gap_rule.unobservable_variants``). They get no benign points: a small predicted effect
+      is no evidence of benignity when the predictor cannot see the mechanism.
     """
     n = len(scores)
     if not result.evaluable or result.fit is None or result.prior is None:
@@ -244,21 +336,38 @@ def assign(
             },
             schema={"log_lr": pl.Float64, "posterior": pl.Float64, "points": pl.Int64},
         )
-    log_lr = result.fit.log_lr(scores)
-    fits = result.bootstrap_fits or [result.fit]
-    priors = result.bootstrap_priors or [result.prior]
-    boot_points = np.empty((len(fits), n), dtype=np.int64)
-    for b, (fit, prior) in enumerate(zip(fits, priors, strict=True)):
-        lr_p, lr_b = threshold_fn(prior, POINT_VALUES)
-        boot_points[b] = points_from_lr(fit.log_lr(scores), lr_p, lr_b, POINT_VALUES)
-    pathogenic = np.floor(np.percentile(np.maximum(boot_points, 0), config.percentile, axis=0))
-    benign = np.ceil(np.percentile(np.minimum(boot_points, 0), 100 - config.percentile, axis=0))
-    points = np.where(pathogenic > 0, pathogenic, np.where(benign < 0, benign, 0)).astype(np.int64)
+    scores = np.asarray(scores, dtype=float)
+    log_lrs = _bootstrap_log_lr(result, scores)
+    if config.posterior_from == "bootstrap_median" and result.bootstrap_fits:
+        with warnings.catch_warnings():  # a score where every fit is undefined stays NaN
+            warnings.simplefilter("ignore", RuntimeWarning)
+            log_lr = np.nanmedian(log_lrs, axis=0)
+    else:
+        log_lr = result.fit.log_lr(scores)
+    if config.monotone_points:
+        del log_lrs  # (fits, n): free it before the rule runs again on the clamped scores
+        if result.score_range is None:
+            raise ValueError(
+                f"{result.name}: monotone points need the calibration samples' score range, "
+                "which this Layer 6 output predates; re-run Layer 6 (--reuse-fits is enough)"
+            )
+        points = monotone(
+            lambda x: _rule_points(result, _bootstrap_log_lr(result, x), config, threshold_fn),
+            scores,
+            *result.score_range,
+        )
+    else:
+        points = _rule_points(result, log_lrs, config, threshold_fn)
+    if unobservable is not None:
+        blind = np.asarray(unobservable, dtype=bool)
+        if blind.shape != points.shape:
+            raise ValueError(f"unobservable has {blind.shape[0]} rows for {points.shape[0]} scores")
+        points = np.where(blind & (points < 0), 0, points)
     return pl.DataFrame(
         {
-            "log_lr": log_lr.astype(np.float64),
+            "log_lr": np.asarray(log_lr, dtype=np.float64),
             "posterior": posterior(log_lr, result.prior),
-            "points": points,
+            "points": points.astype(np.int64),
         }
     )
 

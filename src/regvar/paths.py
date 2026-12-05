@@ -6,6 +6,7 @@ data/
   runs/<run_id>/<step>/          step outputs + manifest.json
   runs/<run_id>/regional/        region extracts from remote sources (written by fetch-regions)
   cache/<name>/                  reusable expensive results (e.g. AlphaGenome scores)
+  comparisons/<name>/            paired comparisons of runs (`regvar compare`)
 """
 
 from __future__ import annotations
@@ -32,3 +33,6 @@ class DataLayout:
 
     def cache(self, name: str) -> Path:
         return self.root / "cache" / name
+
+    def comparison(self, name: str) -> Path:
+        return self.root / "comparisons" / name

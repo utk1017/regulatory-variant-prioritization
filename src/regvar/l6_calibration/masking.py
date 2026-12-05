@@ -47,19 +47,25 @@ def run_masking(
     masked, _ = rescore(
         masked_records(measurements, targets), targets, artifacts, model_config, seed
     )
+    flag = ["mechanism_unobservable"] if "mechanism_unobservable" in targets.columns else []
     table = (
-        targets.select(*KEYS, "label")
+        targets.select(*KEYS, "label", *flag)
         .join(scores.select(*KEYS, score="score"), on=KEYS)
         .join(masked.select(*KEYS, score_masked="score"), on=KEYS)
     )
-    unmasked_cal = assign(rich, table["score"].to_numpy(), calibration, threshold_fn)
-    masked_cal = assign(rich, table["score_masked"].to_numpy(), calibration, threshold_fn)
+    blind = table["mechanism_unobservable"] if flag else None
+    unmasked_cal = assign(
+        rich, table["score"].to_numpy(), calibration, threshold_fn, unobservable=blind
+    )
+    masked_cal = assign(
+        rich, table["score_masked"].to_numpy(), calibration, threshold_fn, unobservable=blind
+    )
     table = table.with_columns(
         points=unmasked_cal["points"],
         points_masked=masked_cal["points"],
         posterior=unmasked_cal["posterior"],
         posterior_masked=masked_cal["posterior"],
-    )
+    ).drop(flag)
     labelled = table.filter(pl.col("label").is_in(["pathogenic", "benign"]))
     y = (labelled["label"] == "pathogenic").to_numpy()
     summary: dict[str, object] = {

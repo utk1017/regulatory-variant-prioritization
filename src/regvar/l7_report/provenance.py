@@ -29,6 +29,9 @@ FLAGS = {
     "the disease context",
     "partial_gene_window": "the AlphaGenome window covers only the TSS or part of the target gene",
     "outside_mechanism_scope": "the gene acts through a mechanism the model does not cover",
+    "mechanism_unobservable": "the assay that tested this variant cannot observe the gene's "
+    "disease mechanism, and neither can AlphaGenome (curated, e.g. the SHH ZRS): the lab result "
+    "is left out of the score and no benign points are given",
     "stratum_not_evaluable": "too few labels to calibrate this evidence stratum",
 }
 LEGEND = {
@@ -170,6 +173,9 @@ def flags(
         variants.select(
             *KEYS,
             "in_scope",
+            unobservable=pl.col("mechanism_unobservable").fill_null(False)
+            if "mechanism_unobservable" in variants.columns
+            else pl.lit(False),
             circular=pl.col("is_labelled").fill_null(False)
             & (
                 pl.col("cites_mpra").fill_null(False)
@@ -188,6 +194,7 @@ def flags(
         "proxy_context_prediction": pl.col("proxy").fill_null(False),
         "partial_gene_window": pl.col("partial").fill_null(False),
         "outside_mechanism_scope": ~pl.col("in_scope").fill_null(False),
+        "mechanism_unobservable": pl.col("unobservable"),
         "stratum_not_evaluable": pl.col("strength") == "not_evaluable",
     }
     return table.select(

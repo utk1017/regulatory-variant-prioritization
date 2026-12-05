@@ -5,8 +5,10 @@ from pathlib import Path
 import numpy as np
 import polars as pl
 
+from regvar.config import load_run_config
 from regvar.l7_report import outputs, provenance, report
 from regvar.l7_report.ledger import measured_share, top_k_probability
+from regvar.l7_report.run import design_summary
 from tests import synthetic
 
 
@@ -80,6 +82,14 @@ def test_flags_name_each_warning() -> None:
     assert flags["G_GOF-0"] == "mouse_cell_evidence"
     assert flags["G_UNK-0"] == "outside_mechanism_scope"
     assert flags["G_LOF2-1"] == ""
+    blind = variants.with_columns(mechanism_unobservable=pl.col("variant_key") == "G_LOF2-1")
+    flags = dict(
+        provenance.flags(blind, measurements, evidence, calibration)
+        .select("variant_key", "flags")
+        .rows()
+    )
+    assert flags["G_LOF2-1"] == "mechanism_unobservable"
+    assert "mechanism_unobservable" in provenance.FLAGS
 
 
 def test_alphagenome_flags_name_the_actual_reason() -> None:
@@ -252,9 +262,41 @@ def test_report_and_model_card_render(tmp_path: Path) -> None:
         tmp_path / "card.html",
         common | {"sources": [("x", "1")], "data_summary": "d", "metrics": []},
     )
-    assert "Not for clinical decision-making" in (tmp_path / "card.html").read_text(
-        encoding="utf-8"
+    card = (tmp_path / "card.html").read_text(encoding="utf-8")
+    assert "Not for clinical decision-making" in card and "only where those are missing" in card
+    assert "Design of this run" not in card
+    report.render_model_card(
+        tmp_path / "card_off.html",
+        common
+        | {
+            "sources": [],
+            "data_summary": "d",
+            "metrics": [],
+            "alphagenome_use": "alongside them,",
+            "design": [{"name": "AlphaGenome use", "text": "Gap rule off"}],
+        },
     )
+    card = (tmp_path / "card_off.html").read_text(encoding="utf-8")
+    assert "alongside them" in card and "Design of this run" in card and "Gap rule off" in card
+
+
+def test_model_card_names_the_design_of_each_run(repo: Path) -> None:
+    def summary(name: str) -> dict[str, str]:
+        config = load_run_config(repo / f"configs/{name}.yaml")
+        return {row["name"]: row["text"] for row in design_summary(config)}
+
+    v1 = summary("run_v1")
+    assert v1["AlphaGenome use"].startswith("Gap rule strict")
+    assert "noisy measurements" in v1["Coded lab results"]
+    assert "full-data fit" in v1["Calibration"] and "never fall" not in v1["Calibration"]
+    assert not any(name.startswith("Unobservable") for name in v1)
+    calibrated = summary("run_v1_1_calibrated")
+    assert calibrated["Shared data"].endswith("run v1.")
+    assert calibrated["Coded lab results"].startswith("splicing_assay")
+    assert "no benign points" in calibrated["Unobservable: SHH mpra"]
+    assert "bootstrap fits" in calibrated["Calibration"]
+    assert "never fall" in calibrated["Calibration"]
+    assert summary("run_v1_1_off")["AlphaGenome use"].startswith("Gap rule off")
 
 
 def test_ranks_keep_keys_and_order_vus_by_posterior() -> None:

@@ -45,6 +45,20 @@ The key result is performance on **evidence-sparse** variants, measured on top o
 | **L7 Output** | Two answers shown separately: (1) effect with uncertainty; (2) pathogenicity with uncertainty, and the stratum-calibrated strength. Evidence ledger: leave-one-channel-out ACMG points, and the measured vs computed share. Provenance icons, rank uncertainty, warning flags. **Formats:** Parquet/TSV, JSON, VCF, HTML report, model card |
 | **Evaluation** | **Splits:** leave-one-gene-out, temporal ClinVar hold-out. **Metrics:** per stratum first. **Baselines:** CADD, regBase, AVI (flagged), AlphaGenome alone, conservation alone, logistic regression, LightGBM with missingness visible vs hidden. **Ablations** and **robustness** checks (circularity exclusions, label shuffle) |
 
+## v1.1 design variants (28 Nov 2026)
+
+v1 above is frozen. [`v1_1_designs.md`](v1_1_designs.md) adds two variants of the L5 gap rule,
+built as configuration switches and run on v1's Layers 0–3 (`upstream_run: v1`). It also holds
+the comparison, pre-registered before the refits.
+
+- **Calibrated:** the gap rule kept. Coded lab results (SpliceVarDB) are regression-calibrated
+  onto the model's scale, using AlphaGenome-only effects of other genes' variants as the ruler.
+  A lab assay curated as unable to observe the disease mechanism (the ZRS MPRA) counts as a gap.
+- **Off:** the same, but every AlphaGenome record enters the score and stage 1 weighs it against
+  the lab.
+
+`regvar compare` reports paired-bootstrap AUROC differences between runs.
+
 ## Non-negotiable rules (enforced in `regvar.rules` and tests)
 
 - `tested_null` only with evidence the variant was tested; "not in source" is `absent` + reason.
